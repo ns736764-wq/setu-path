@@ -215,11 +215,20 @@ function filterGaps(o, p, gender) {
   if (!accepts(o.states,p.state,india)) gaps.push(lang => labels.state[lang]+" · "+o.states.map(v=>labels[v]?.[lang]||v).join(" / "));
   if (incomeMaxLakh !== null && o.maxIncomeLakh !== null && incomeMaxLakh > o.maxIncomeLakh)
     gaps.push(lang => labels.income[lang]+" ≤ "+new Intl.NumberFormat(locale[lang],{style:"currency",currency:"INR",maximumFractionDigits:0}).format(o.maxIncomeLakh*100000));
+  if (p.firstGen && !o.firstGenBoost) gaps.push(lang => firstGenLabel[lang]);
   if (o.id === "pragati" && gender === "male") gaps.push(lang => T("For women students","छात्राओं के लिए","विद्यार्थिनींसाठी")[lang]);
   return gaps;
 }
 function matches(o,p,gender) {
   return filterGaps(o,p,gender).length === 0;
+}
+// Show specifically targeted opportunities before broadly eligible listings.
+function specificity(o, p, gender) {
+  return Number(p.state !== india && o.states.includes(p.state))
+    + Number(p.stream !== all && o.streams.includes(p.stream))
+    + Number(p.education !== all && o.educationLevels.includes(p.education) && !o.educationLevels.includes(all))
+    + Number(p.income !== "any" && o.maxIncomeLakh !== null)
+    + Number(gender === "female" && o.id === "pragati");
 }
 function matchReasons(o,p,lang,gender) {
   const reasons = [];
@@ -816,7 +825,8 @@ function Workspace({book,change,temporary}) {
   const items=allOpportunities.filter(o=>tracked[o.id]).sort((a,b)=>a.deadlineDate.localeCompare(b.deadlineDate));
   const sourced=sourceMode==="verified"?verifiedFeed:sourceMode==="live"?liveFeed:allOpportunities;
   const eligible=sourced.filter(o=>matches(o,profile,gender));
-  const visible=eligible.filter(o=>cat===all||o.category===cat);
+  const visible=eligible.filter(o=>cat===all||o.category===cat)
+    .sort((a,b)=>specificity(b,profile,gender)-specificity(a,profile,gender));
   const nearMatches=sourced.filter(o=>cat===all||o.category===cat).map(o=>({o,gaps:filterGaps(o,profile,gender)})).filter(item=>item.gaps.length===1);
   const activeLiveSources=liveState.sources.filter(s=>s.ok&&s.count>0).length;
   const tabs=[
