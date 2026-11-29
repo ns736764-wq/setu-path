@@ -1,3 +1,4 @@
+import {regions, namedRegions} from "../lib/regions.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   Search, Mic, MicOff, Clock, ExternalLink, FileText, ShieldCheck,
@@ -21,9 +22,10 @@ const school = "Class 11-12", ug = "Undergraduate (UG)", dip = "Diploma", pg = "
 const tech = "Engineering & Tech", sci = "Science", arts = "Arts & Commerce", med = "Medical & Allied";
 const choices = {
   education: [all, school, ug, dip, pg], stream: [all, tech, sci, arts, med],
-  state: [india, mh, other], income: ["any", "low", "mid", "high"],
+  state: [india, ...regions], income: ["any", "low", "mid", "high"],
 };
 const labels = {
+  ...Object.fromEntries(regions.map(name=>[name,T(name,name,name)])),
   [all]: T("All", "सभी", "सर्व"), [india]: T(india, "पूरा भारत", "संपूर्ण भारत"),
   [mh]: T(mh, "महाराष्ट्र", "महाराष्ट्र"), [other]: T(other, "अन्य राज्य", "इतर राज्ये"),
   [school]: T(school, "कक्षा 11–12", "इयत्ता ११वी–१२वी"), [ug]: T(ug, "स्नातक", "पदवी"),
@@ -97,7 +99,7 @@ function hydrateEntry(raw) {
     provider: source.en,
     source,
     verifiedDate: raw.verifiedDate || "Nov 2026",
-    deadlineDate: raw.deadlineDate || "2027-01-31",
+    deadlineDate: raw.deadlineDate || "",
     status: raw.status || (raw.isLive ? "open" : "verify"),
     cycleNote: raw.cycleNote ? wrapText(raw.cycleNote) : null,
     isLive: raw.isLive === true,
@@ -204,12 +206,20 @@ function useNotebook() {
   }
   return [book, change, temporary];
 }
-function matches(o, p, gender) {
+function filterGaps(o, p, gender) {
   const accepts = (values, selected, wildcard) => selected === wildcard || values.includes(wildcard) || values.includes(selected);
   const incomeMaxLakh = caps[p.income];
-  return accepts(o.educationLevels,p.education,all) && accepts(o.streams,p.stream,all)
-    && accepts(o.states,p.state,india) && (incomeMaxLakh === null || o.maxIncomeLakh === null || incomeMaxLakh <= o.maxIncomeLakh)
-    && !(o.id === "pragati" && gender === "male");
+  const gaps = [];
+  if (!accepts(o.educationLevels,p.education,all)) gaps.push(lang => labels.education[lang]+" · "+o.educationLevels.map(v=>labels[v]?.[lang]||v).join(" / "));
+  if (!accepts(o.streams,p.stream,all)) gaps.push(lang => labels.stream[lang]+" · "+o.streams.map(v=>labels[v]?.[lang]||v).join(" / "));
+  if (!accepts(o.states,p.state,india)) gaps.push(lang => labels.state[lang]+" · "+o.states.map(v=>labels[v]?.[lang]||v).join(" / "));
+  if (incomeMaxLakh !== null && o.maxIncomeLakh !== null && incomeMaxLakh > o.maxIncomeLakh)
+    gaps.push(lang => labels.income[lang]+" ≤ "+new Intl.NumberFormat(locale[lang],{style:"currency",currency:"INR",maximumFractionDigits:0}).format(o.maxIncomeLakh*100000));
+  if (o.id === "pragati" && gender === "male") gaps.push(lang => T("For women students","छात्राओं के लिए","विद्यार्थिनींसाठी")[lang]);
+  return gaps;
+}
+function matches(o,p,gender) {
+  return filterGaps(o,p,gender).length === 0;
 }
 function matchReasons(o,p,lang,gender) {
   const reasons = [];
@@ -231,6 +241,8 @@ function dayCount(iso, now = new Date()) {
   return Math.round((end - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
 }
 function due(o,lang) {
+  if (!o.isLive) return T("Confirm current cycle","वर्तमान चक्र जाँचें","चालू फेरी तपासा")[lang];
+  if (!o.deadlineDate) return dateLabel(o,lang);
   const n = dayCount(o.deadlineDate);
   if (!Number.isFinite(n) || n < 0) return T("Upcoming / Verify Portal","अगला चक्र पोर्टल पर देखें","पुढील फेरी पोर्टलवर पाहा")[lang];
   if (n === 0) return T("Due today","आज अंतिम दिन","आज शेवटचा दिवस")[lang];
@@ -238,6 +250,7 @@ function due(o,lang) {
   return T("Due in " + n + " days", n + " दिन शेष", n + " दिवस शिल्लक")[lang];
 }
 function dateLabel(o,lang) {
+  if (!o.deadlineDate || !o.isLive) return T("Check deadline on source","स्रोत पर अंतिम तिथि देखें","स्रोतावर अंतिम तारीख तपासा")[lang];
   return new Intl.DateTimeFormat(locale[lang], {dateStyle:"medium", timeZone:"UTC"}).format(new Date(o.deadlineDate+"T00:00:00Z"));
 }
 const warnDate = T("Verified snapshot. Confirm final cutoff dates on the official portal.", "सत्यापित विवरण। अंतिम तिथि की पुष्टि आधिकारिक पोर्टल पर करें।", "पडताळलेली माहिती. अंतिम तारखेची खात्री अधिकृत पोर्टलवर करा.");
@@ -254,7 +267,7 @@ const streamWords = [
   [arts,/\barts\b|commerce|humanities|कला|वाणिज्य/iu],
   [sci,/science|b\.?\s?sc|विज्ञान/iu],
 ];
-const stateNames = "Andhra Pradesh|Arunachal Pradesh|Assam|Bihar|Chhattisgarh|Goa|Gujarat|Haryana|Himachal Pradesh|Jharkhand|Karnataka|Kerala|Madhya Pradesh|Maharashtra|Manipur|Meghalaya|Mizoram|Nagaland|Odisha|Punjab|Rajasthan|Sikkim|Tamil Nadu|Telangana|Tripura|Uttar Pradesh|Uttarakhand|West Bengal|Delhi|Jammu and Kashmir|Ladakh|Chandigarh|Puducherry|Andaman and Nicobar Islands|Lakshadweep|Dadra and Nagar Haveli|Daman and Diu";
+const stateNames = regions.join("|");
 const regionWords = new RegExp("\\b(?:" + stateNames + ")\\b|महाराष्ट्र|दिल्ली|गुजरात|कर्नाटक|बिहार|केरल|तेलंगाना|राजस्थान","iu");
 const voiceSamples = {
   mr: "मी पुण्यात B.Tech च्या पहिल्या वर्षाला आहे. आमच्या कुटुंबाचे वार्षिक उत्पन्न २ लाखांपेक्षा कमी आहे.",
@@ -268,7 +281,10 @@ function voiceFields(raw) {
     if (match) fields[name] = match[0];
   }
   if (/maharashtra|mumbai|pune|nagpur|nashik|महाराष्ट्र|मुंबई|पुण|नागपूर|नाशिक/i.test(s)) fields.state = mh;
-  else if (regionWords.test(s) || /other state|दूसरे राज्य|इतर राज्य/.test(s)) fields.state = other;
+  else {
+    const region = namedRegions(s)[0] || Object.entries({"दिल्ली":"Delhi","गुजरात":"Gujarat","कर्नाटक":"Karnataka","बिहार":"Bihar","केरल":"Kerala","तेलंगाना":"Telangana","राजस्थान":"Rajasthan"}).find(([word])=>s.includes(word))?.[1];
+    if(region) fields.state=region;
+  }
   if (/first[ -]gen|tier[ -]?[23]|small town|पहली पीढ़ी|पहिल्या पिढी|पहिली पिढी|छोटे शहर|लहान शहर/i.test(s))
     fields.firstGen = !/(?:not (?:a )?first[ -]gen|पहली पीढ़ी.{0,15}नहीं|पहिल्या पिढी.{0,15}नाही)/i.test(s);
   const numText = s.replace(/two and a half|ढाई|अडीच/g,"2.5").replace(/\btwo\b|दोन|दो(?=\s)/g,"2").replace(/\bfive\b|पाँच|पांच|पाच/g,"5").replace(/\beight\b|आठ/g,"8");
@@ -494,7 +510,7 @@ function Category({o}) {
 }
 function Deadline({o}) {
   const lang=useContext(Language), t=useText();
-  const badge = o.isLive ? (o.statusBadge || t("Live","लाइव","थेट")) : (o.status === "open" ? t("Open","खुला","सुरू") : o.status === "closing" ? t("Closing","अंतिम चरण","शेवटचा टप्पा") : t("Cycle","चक्र","फेरी"));
+  const badge = o.isLive ? (o.statusBadge || t("Live","लाइव","थेट")) : t("Portal","पोर्टल","पोर्टल");
   return <span className={"sp-deadline"+(o.status==="closing"?" sp-closing":"")}><Clock size={14}/>{badge} · {due(o,lang)}</span>;
 }
 function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
@@ -576,6 +592,7 @@ function Guide({o,docs,readyDocs,toggle,close,changeLanguage,lite}) {
             <span>{d.label[lang]}{inWallet&&<span className="sp-wallet-badge">{t("Ready in Wallet","वॉलेट में तैयार","वॉलेटमध्ये तयार")}</span>}</span>
           </label>;
         })}</section>
+      <DocumentReview key={o.id} opportunity={o} ready={[...docs,...readyDocs]}/>
       <section><h3>{t("How to apply","आवेदन कैसे करें","अर्ज कसा करावा")}</h3>
         <ol className="sp-stepper">{o.steps[lang].map((s,idx)=><li key={s}><span className="sp-step-num" aria-hidden="true">{idx+1}</span><span>{s}</span></li>)}</ol>
       </section>
@@ -583,6 +600,19 @@ function Guide({o,docs,readyDocs,toggle,close,changeLanguage,lite}) {
       <p className="sp-fine">{t("Need help? Share this checklist with your college placement cell or counselor.","मदद चाहिए? यह सूची अपने कॉलेज के प्लेसमेंट प्रकोष्ठ या परामर्शदाता को दिखाएँ।","मदत हवी आहे? ही यादी महाविद्यालयाच्या रोजगार कक्षाला किंवा समुपदेशकाला दाखवा.")}</p>
     </div>
   </dialog>;
+}
+function DocumentReview({opportunity,ready}) {
+  const lang=useContext(Language), t=useText();
+  const [confirmed,setConfirmed]=useState([]);
+  const missing=opportunity.documents.filter(doc=>!ready.includes(doc.id));
+  const checks=[t("I compared the spelling of my name and my date of birth wherever they appear.","मैंने नाम की वर्तनी और जन्मतिथि का मिलान किया है।","मी नावाचे स्पेलिंग आणि जन्मतारीख जुळते का ते तपासले आहे.")];
+  if (opportunity.documents.some(doc=>["income","domicile","caste","admission"].includes(doc.id)))
+    checks.push(t("I checked certificate dates against the current official notice.","मैंने प्रमाणपत्र की तारीखें मौजूदा आधिकारिक सूचना से मिलाई हैं।","मी प्रमाणपत्रांच्या तारखा सध्याच्या अधिकृत सूचनेनुसार तपासल्या आहेत."));
+  return <section><details><summary>{t("Check documents before applying","आवेदन से पहले दस्तावेज़ जाँचें","अर्जापूर्वी कागदपत्रे तपासा")}</summary>
+    {missing.length>0 && <p>{t("Still to prepare","अभी तैयार करें","अजून तयार करायचे")} · {missing.map(d=>d.label[lang]).join(", ")}</p>}
+    {checks.map((label,i)=><label key={i} className="sp-doc sp-check"><input type="checkbox" checked={confirmed.includes(i)} onChange={()=>setConfirmed(prev=>prev.includes(i)?prev.filter(n=>n!==i):[...prev,i])}/>{label}</label>)}
+    {!missing.length && confirmed.length===checks.length && <p role="status">{t("Document self-check complete.","दस्तावेज़ों की स्व-जाँच पूरी हुई।","कागदपत्रांची स्व-तपासणी पूर्ण झाली.")}</p>}
+  </details></section>;
 }
 function Notice({value,onChange}) {
   const lang=useContext(Language),t=useText();
@@ -782,11 +812,12 @@ function Workspace({book,change,temporary}) {
   function updateItem(id,edit) {
     change(b=>({...b,tracked:{...b.tracked,[id]:edit(b.tracked[id]||emptyItem)}}));
   }
-  const allOpportunities=[...verifiedFeed,...liveFeed];
+  const allOpportunities=[...liveFeed,...verifiedFeed];
   const items=allOpportunities.filter(o=>tracked[o.id]).sort((a,b)=>a.deadlineDate.localeCompare(b.deadlineDate));
   const sourced=sourceMode==="verified"?verifiedFeed:sourceMode==="live"?liveFeed:allOpportunities;
   const eligible=sourced.filter(o=>matches(o,profile,gender));
   const visible=eligible.filter(o=>cat===all||o.category===cat);
+  const nearMatches=sourced.filter(o=>cat===all||o.category===cat).map(o=>({o,gaps:filterGaps(o,profile,gender)})).filter(item=>item.gaps.length===1);
   const activeLiveSources=liveState.sources.filter(s=>s.ok&&s.count>0).length;
   const tabs=[
     ["discover",Search,t("Discover","अवसर खोजें","संधी शोधा")],
@@ -853,7 +884,7 @@ function Workspace({book,change,temporary}) {
               <span className="sp-total" aria-live="polite">{t(visible.length+" of "+sourced.length+" opportunities", sourced.length+" में से "+visible.length+" अवसर",sourced.length+" पैकी "+visible.length+" संधी")}</span>
               <button className="sp-small sp-sync-btn" onClick={syncLiveFeed} disabled={liveState.status==="loading"}><RefreshCw className={liveState.status==="loading"?"sp-spin":""}/>{liveState.status==="loading"?t("Syncing live...","ताज़ा हो रहा है...","ताजे होत आहे..."):liveFeed.length?t("Refresh Live ("+liveFeed.length+")","लाइव ताज़ा करें ("+liveFeed.length+")","थेट ताजे करा ("+liveFeed.length+")"):t("Fetch Live Feed","लाइव अवसर लाएँ","थेट संधी आणा")}</button>
             </div></div>
-          {liveState.status==="ready"&&<p className="sp-live-bar"><Radio size={13}/>{t("Live API synced from "+activeLiveSources+" feeds (Unstop, Devfolio, Devpost) + "+verifiedFeed.length+" verified Indian portals.","लाइव फ़ीड "+activeLiveSources+" स्रोतों (Unstop, Devfolio, Devpost) और "+verifiedFeed.length+" सत्यापित पोर्टलों से जुड़ा है।","थेट माहिती "+activeLiveSources+" स्रोतांकडून (Unstop, Devfolio, Devpost) व "+verifiedFeed.length+" पडताळलेल्या पोर्टलवरून आली आहे.")}</p>}
+          {liveState.status==="ready"&&<p className="sp-live-bar"><Radio size={13}/>{t("Feeds with openings","अवसर वाले स्रोत","संधी असलेले स्रोत")} · {activeLiveSources} · {liveState.sources.filter(s=>s.count>0).map(s=>s.name).join(", ")}</p>}
           {liveState.status==="error"&&<p className="sp-fine">{t("Live external feed unreachable right now — showing verified offline catalog.","लाइव बाहरी फ़ीड अभी उपलब्ध नहीं है — सत्यापित सूची दिखाई जा रही है।","थेट बाह्य स्रोत सध्या उपलब्ध नाही — पडताळलेली यादी दाखवत आहोत.")}</p>}
           <div className="sp-dir-filters">
             <div className="sp-filter-group">
@@ -878,6 +909,10 @@ function Workspace({book,change,temporary}) {
           })}</div>:
           <div className="sp-panel sp-empty"><Search/><h3>{t("No opportunities match these filters","इन विकल्पों से कोई अवसर नहीं मिला","या निवडीशी जुळणारी संधी सापडली नाही")}</h3><p>{t("Try a wider income band or search across India.","आय सीमा हटाएँ या पूरे भारत में खोजें।","उत्पन्नाची मर्यादा काढा किंवा संपूर्ण भारतात शोधा.")}</p>
             <div className="sp-samples flex flex-wrap items-center"><button className="sp-primary" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button><button className="sp-small" onClick={()=>setProfile({state:india,income:"any"})}>{t("Broaden income / state","आय और राज्य की सीमा हटाएँ","उत्पन्न व राज्याची मर्यादा काढा")}</button></div></div>}
+          {nearMatches.length>0 && <details className="sp-panel sp-pad"><summary>{t("Near matches","करीबी मिलान","जवळच्या जुळणाऱ्या संधी")} ({nearMatches.length})</summary>
+            <p className="sp-muted">{t("One filter differs. Check the listed requirement in the official notice.","एक फ़िल्टर अलग है। आधिकारिक सूचना में दी गई शर्त जाँचें।","एक पर्याय जुळत नाही. अधिकृत सूचनेतील अट तपासा.")}</p>
+            {nearMatches.map(({o,gaps})=><div key={o.id} className="sp-card-actions"><button className="sp-guide-link" onClick={()=>setGuide(o)}>{o.name[lang]}</button><span>{gaps[0](lang)}</span></div>)}
+          </details>}
         </section>
       </>}
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
