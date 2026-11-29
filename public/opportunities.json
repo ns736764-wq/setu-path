@@ -1,0 +1,886 @@
+[
+  {
+    "id": "hdfc-parivartan",
+    "category": "Scholarship",
+    "name": {
+      "en": "HDFC Bank Parivartan’s ECSS Programme",
+      "hi": "एचडीएफसी बैंक परिवर्तन ईसीएसएस छात्रवृत्ति",
+      "mr": "एचडीएफसी बँक परिवर्तन ईसीएसएस शिष्यवृत्ती"
+    },
+    "source": {
+      "en": "HDFC Bank / Buddy4Study",
+      "hi": "एचडीएफसी बैंक / बडी4स्टडी",
+      "mr": "एचडीएफसी बँक / बडी४स्टडी"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-12-15",
+    "status": "open",
+    "cycleNote": {
+      "en": "Open · Closes 15 Dec 2026",
+      "hi": "खुला है · अंतिम तिथि 15 दिसंबर 2026",
+      "mr": "सुरू · अंतिम तारीख १५ डिसेंबर २०२६"
+    },
+    "benefit": {
+      "en": "Up to ₹75,000 financial assistance for fees",
+      "hi": "शुल्क के लिए ₹75,000 तक की आर्थिक सहायता",
+      "mr": "शुल्कासाठी ₹७५,००० पर्यंत अर्थसाहाय्य"
+    },
+    "educationLevels": ["Class 11-12", "Diploma", "Undergraduate (UG)", "Postgraduate"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": 2.5,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "Open to Indian students in Classes 11–12, Diploma, Polytechnic, UG, and PG courses.",
+        "Annual family income must be ₹2.5 lakh or less, with at least 55% marks in the previous exam.",
+        "Priority is given to students facing sudden personal or family financial crises."
+      ],
+      "hi": [
+        "कक्षा 11–12, डिप्लोमा, पॉलिटेक्निक, स्नातक और स्नातकोत्तर के भारतीय विद्यार्थियों के लिए खुला है।",
+        "पारिवारिक वार्षिक आय ₹2.5 लाख या कम और पिछली परीक्षा में कम से कम 55% अंक अनिवार्य हैं।",
+        "अचानक पारिवारिक या आर्थिक संकट का सामना कर रहे विद्यार्थियों को प्राथमिकता दी जाती है।"
+      ],
+      "mr": [
+        "इयत्ता ११वी–१२वी, पदविका, पॉलिटेक्निक, पदवी व पदव्युत्तर भारतीय विद्यार्थ्यांसाठी खुले आहे.",
+        "कुटुंबाचे वार्षिक उत्पन्न ₹२.५ लाख किंवा कमी आणि मागील परीक्षेत किमान ५५% गुण आवश्यक.",
+        "अचानक कौटुंबिक किंवा आर्थिक संकटात असलेल्या विद्यार्थ्यांना प्राधान्य दिले जाते."
+      ]
+    },
+    "docKeys": ["marks", "income", "admission", "fees", "bank"],
+    "steps": {
+      "en": [
+        "Open the official Parivartan ECSS portal and register with your student details.",
+        "Select your course category (School / Diploma / UG / PG) and upload documents.",
+        "Submit before 15 December 2026 and save the application ID."
+      ],
+      "hi": [
+        "आधिकारिक परिवर्तन ईसीएसएस पोर्टल खोलें और विद्यार्थी विवरण दर्ज करें।",
+        "अपना पाठ्यक्रम वर्ग चुनें और आवश्यक दस्तावेज़ अपलोड करें।",
+        "15 दिसंबर 2026 से पहले आवेदन जमा करें और आवेदन संख्या सहेजें।"
+      ],
+      "mr": [
+        "अधिकृत परिवर्तन ईसीएसएस पोर्टल उघडा आणि विद्यार्थी तपशील भरा.",
+        "तुमचा अभ्यासक्रम गट निवडा आणि आवश्यक कागदपत्रे अपलोड करा.",
+        "१५ डिसेंबर २०२६ पूर्वी अर्ज सादर करा आणि अर्ज क्रमांक जतन करा."
+      ]
+    },
+    "officialUrl": "https://www.parivartanecss.com/"
+  },
+  {
+    "id": "mahadbt",
+    "category": "Scholarship",
+    "name": {
+      "en": "MahaDBT Rajarshi Chhatrapati Shahu Maharaj Post-Matric Scholarship",
+      "hi": "महाडीबीटी राजर्षि छत्रपति शाहू महाराज मैट्रिकोत्तर छात्रवृत्ति",
+      "mr": "महाडीबीटी राजर्षी छत्रपती शाहू महाराज शिक्षण शुल्क शिष्यवृत्ती"
+    },
+    "source": {
+      "en": "Directorate of Technical Education, Maharashtra",
+      "hi": "तकनीकी शिक्षा निदेशालय, महाराष्ट्र",
+      "mr": "तंत्रशिक्षण संचालनालय, महाराष्ट्र"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-12-31",
+    "status": "verify",
+    "cycleNote": {
+      "en": "MahaDBT 2.0 · Check scheme window",
+      "hi": "महाडीबीटी 2.0 · पोर्टल पर अंतिम तिथि जाँचें",
+      "mr": "महाडीबीटी २.० · पोर्टलवर मुदत तपासा"
+    },
+    "benefit": {
+      "en": "50–100% of eligible tuition and exam fees",
+      "hi": "पात्र शिक्षण और परीक्षा शुल्क का 50–100%",
+      "mr": "पात्र शिक्षण व परीक्षा शुल्काच्या ५०–१००%"
+    },
+    "educationLevels": ["Diploma", "Undergraduate (UG)", "Postgraduate"],
+    "streams": ["Engineering & Tech"],
+    "states": ["Maharashtra"],
+    "maxIncomeLakh": 8,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "You need Maharashtra domicile and admission to a professional course through CAP.",
+        "Annual family income must be ₹8 lakh or less (EBC/EWS category).",
+        "OBC/SC/ST students should select their corresponding MahaDBT 2.0 fee scheme."
+      ],
+      "hi": [
+        "महाराष्ट्र का अधिवास और केंद्रीकृत प्रवेश (CAP) प्रक्रिया से प्रवेश आवश्यक है।",
+        "परिवार की वार्षिक आय ₹8 लाख या उससे कम होनी चाहिए (EBC/EWS वर्ग)।",
+        "OBC/SC/ST विद्यार्थी महाडीबीटी 2.0 पर अपनी संबंधित शुल्क योजना चुनें।"
+      ],
+      "mr": [
+        "महाराष्ट्राचा अधिवास आणि केंद्रीभूत प्रवेश प्रक्रियेतून (CAP) प्रवेश आवश्यक आहे.",
+        "कुटुंबाचे वार्षिक उत्पन्न ₹८ लाख किंवा त्यापेक्षा कमी हवे (EBC/EWS गट).",
+        "OBC/SC/ST विद्यार्थ्यांनी महाडीबीटी २.० वर संबंधित शुल्क योजना निवडावी."
+      ]
+    },
+    "docKeys": ["domicile", "income", "cap", "marks", "fees", "bank"],
+    "steps": {
+      "en": [
+        "Log in to the official MahaDBT 2.0 portal and verify your Aadhaar-seeded bank link.",
+        "Select the DTE fee reimbursement scheme and enter your CAP allotment details.",
+        "Submit online and hand over the printout to your college scholarship desk."
+      ],
+      "hi": [
+        "महाडीबीटी 2.0 पोर्टल पर लॉगिन करें और आधार से जुड़ा बैंक खाता जाँचें।",
+        "तकनीकी शिक्षा की शुल्क योजना चुनें और CAP आवंटन विवरण भरें।",
+        "ऑनलाइन आवेदन जमा करें और प्रिंटआउट कॉलेज में जमा करें।"
+      ],
+      "mr": [
+        "महाडीबीटी २.० पोर्टलवर लॉगिन करा आणि आधार-लिंक्ड बँक खाते तपासा.",
+        "तंत्रशिक्षणाची शुल्क योजना निवडा आणि CAP जागावाटप तपशील भरा.",
+        "ऑनलाइन अर्ज सादर करा आणि प्रत महाविद्यालयात जमा करा."
+      ]
+    },
+    "officialUrl": "https://mahadbt2.maharashtra.gov.in/"
+  },
+  {
+    "id": "pragati",
+    "category": "Scholarship",
+    "name": {
+      "en": "AICTE Pragati Scholarship for Girls",
+      "hi": "छात्राओं के लिए एआईसीटीई प्रगति छात्रवृत्ति",
+      "mr": "विद्यार्थिनींसाठी एआयसीटीई प्रगती शिष्यवृत्ती"
+    },
+    "source": {
+      "en": "AICTE via National Scholarship Portal",
+      "hi": "एआईसीटीई / राष्ट्रीय छात्रवृत्ति पोर्टल",
+      "mr": "एआयसीटीई / राष्ट्रीय शिष्यवृत्ती पोर्टल"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-11-30",
+    "status": "closing",
+    "cycleNote": {
+      "en": "2026–27 cycle closing 30 Nov · Verification active",
+      "hi": "2026–27 चक्र 30 नवंबर तक · सत्यापन सक्रिय",
+      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पडताळणी सुरू"
+    },
+    "benefit": {
+      "en": "₹50,000/year toward technical degree or diploma",
+      "hi": "तकनीकी डिग्री या डिप्लोमा के लिए ₹50,000 प्रति वर्ष",
+      "mr": "तांत्रिक पदवी किंवा पदविकेसाठी ₹५०,००० प्रति वर्ष"
+    },
+    "educationLevels": ["Undergraduate (UG)", "Diploma"],
+    "streams": ["Engineering & Tech"],
+    "states": ["All India"],
+    "maxIncomeLakh": 8,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "For girls entering the first or direct second year of an AICTE-approved degree/diploma.",
+        "Family income must be at most ₹8 lakh; up to two girls per family may apply.",
+        "Requires NSP One-Time Registration (OTR) and institute verification."
+      ],
+      "hi": [
+        "एआईसीटीई से मान्यता प्राप्त तकनीकी डिग्री या डिप्लोमा में प्रवेश लेने वाली छात्राओं के लिए।",
+        "पारिवारिक आय ₹8 लाख तक हो; एक परिवार से अधिकतम दो बेटियाँ पात्र हैं।",
+        "एनएसपी वन-टाइम रजिस्ट्रेशन (OTR) और संस्थान सत्यापन आवश्यक है।"
+      ],
+      "mr": [
+        "एआयसीटीई मान्यताप्राप्त तांत्रिक पदवी किंवा पदविकेत प्रवेश घेणाऱ्या विद्यार्थिनींसाठी.",
+        "कौटुंबिक उत्पन्न ₹८ लाखांपर्यंत हवे; एका कुटुंबातील कमाल दोन मुली पात्र.",
+        "एनएसपी वन-टाइम रजिस्ट्रेशन (OTR) व संस्था पडताळणी आवश्यक आहे."
+      ]
+    },
+    "docKeys": ["marks", "income", "admission", "fees", "bank"],
+    "steps": {
+      "en": [
+        "Complete One-Time Registration (OTR) on NSP (scholarships.gov.in).",
+        "Select AICTE Pragati Degree or Diploma scheme and upload required proofs.",
+        "Follow up with your college nodal officer for institute verification."
+      ],
+      "hi": [
+        "एनएसपी (scholarships.gov.in) पर वन-टाइम रजिस्ट्रेशन (OTR) पूरा करें।",
+        "एआईसीटीई प्रगति डिग्री या डिप्लोमा योजना चुनें और दस्तावेज़ अपलोड करें।",
+        "संस्थान सत्यापन के लिए अपने कॉलेज नोडल अधिकारी से संपर्क करें।"
+      ],
+      "mr": [
+        "एनएसपी (scholarships.gov.in) वर वन-टाइम रजिस्ट्रेशन (OTR) पूर्ण करा.",
+        "एआयसीटीई प्रगती पदवी किंवा पदविका योजना निवडा आणि कागदपत्रे अपलोड करा.",
+        "संस्था पडताळणीसाठी महाविद्यालयातील नोडल अधिकाऱ्यांकडे पाठपुरावा करा."
+      ]
+    },
+    "officialUrl": "https://scholarships.gov.in/"
+  },
+  {
+    "id": "nsp",
+    "category": "Scholarship",
+    "name": {
+      "en": "NSP Central Sector Scheme of Scholarships (PM-USP CSSS)",
+      "hi": "राष्ट्रीय छात्रवृत्ति पोर्टल केंद्रीय क्षेत्र छात्रवृत्ति (PM-USP)",
+      "mr": "राष्ट्रीय शिष्यवृत्ती पोर्टल केंद्रीय क्षेत्र शिष्यवृत्ती (PM-USP)"
+    },
+    "source": {
+      "en": "Department of Higher Education, Govt. of India",
+      "hi": "उच्च शिक्षा विभाग, भारत सरकार",
+      "mr": "उच्च शिक्षण विभाग, भारत सरकार"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-11-30",
+    "status": "closing",
+    "cycleNote": {
+      "en": "2026–27 student window Nov 30 · Institute verification open",
+      "hi": "2026–27 आवेदन 30 नवंबर तक · सत्यापन जारी",
+      "mr": "२०२६–२७ अर्ज ३० नोव्हेंबरपर्यंत · पडताळणी सुरू"
+    },
+    "benefit": {
+      "en": "₹12,000–₹20,000/year during regular degree",
+      "hi": "नियमित डिग्री के दौरान ₹12,000–₹20,000 प्रति वर्ष",
+      "mr": "नियमित पदवीदरम्यान ₹१२,०००–₹२०,००० प्रति वर्ष"
+    },
+    "educationLevels": ["Class 11-12", "Undergraduate (UG)"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": 4.5,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "Class 12 students can plan ahead; applicants must be above the 80th percentile in Class 12.",
+        "Enrolled in a regular full-time degree (not correspondence/diploma).",
+        "Annual parental income must be ₹4.5 lakh or below."
+      ],
+      "hi": [
+        "कक्षा 12 के विद्यार्थी तैयारी कर सकते हैं; 12वीं में 80वें पर्सेंटाइल से अधिक अंक आवश्यक हैं।",
+        "नियमित पूर्णकालिक डिग्री पाठ्यक्रम में प्रवेश आवश्यक है।",
+        "माता-पिता की वार्षिक आय ₹4.5 लाख या उससे कम होनी चाहिए।"
+      ],
+      "mr": [
+        "बारावीचे विद्यार्थी पूर्वतयारी करू शकतात; बारावीत ८०व्या पर्सेंटाइलपेक्षा अधिक गुण आवश्यक.",
+        "नियमित पूर्णवेळ पदवी अभ्यासक्रमात प्रवेश आवश्यक आहे.",
+        "पालकांचे वार्षिक उत्पन्न ₹४.५ लाख किंवा त्यापेक्षा कमी असावे."
+      ]
+    },
+    "docKeys": ["marks12", "income", "admission", "bank"],
+    "steps": {
+      "en": [
+        "Generate your OTR ID on scholarships.gov.in.",
+        "Pick PM-USP Central Sector Scheme and submit fresh or renewal form.",
+        "Ensure institute verification completes before the NSP institute cutoff."
+      ],
+      "hi": [
+        "scholarships.gov.in पर अपना OTR आईडी बनाएँ।",
+        "PM-USP केंद्रीय क्षेत्र योजना चुनें और नया या नवीनीकरण फॉर्म भरें।",
+        "अंतिम तिथि से पहले कॉलेज द्वारा सत्यापन सुनिश्चित करें।"
+      ],
+      "mr": [
+        "scholarships.gov.in वर तुमचा OTR आयडी तयार करा.",
+        "PM-USP केंद्रीय क्षेत्र योजना निवडून नवीन किंवा नूतनीकरण अर्ज भरा.",
+        "अंतिम तारखेपूर्वी महाविद्यालयाकडून पडताळणी पूर्ण करून घ्या."
+      ]
+    },
+    "officialUrl": "https://scholarships.gov.in/"
+  },
+  {
+    "id": "ongc",
+    "category": "Scholarship",
+    "name": {
+      "en": "ONGC Merit Scholarship Scheme",
+      "hi": "ओएनजीसी मेधा छात्रवृत्ति योजना",
+      "mr": "ओएनजीसी गुणवत्ता शिष्यवृत्ती योजना"
+    },
+    "source": {
+      "en": "ONGC Foundation",
+      "hi": "ओएनजीसी फाउंडेशन",
+      "mr": "ओएनजीसी फाउंडेशन"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-11-30",
+    "status": "closing",
+    "cycleNote": {
+      "en": "2026–27 batch closing 30 Nov · Check results/next cycle",
+      "hi": "2026–27 बैच 30 नवंबर तक · अगला चक्र देखें",
+      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पुढील फेरी तपासा"
+    },
+    "benefit": {
+      "en": "₹48,000/year (2,000 seats, 50% for girls)",
+      "hi": "₹48,000 प्रति वर्ष (2,000 सीटें, 50% छात्राओं के लिए)",
+      "mr": "₹४८,००० प्रति वर्ष (२,००० जागा, ५०% विद्यार्थिनींसाठी)"
+    },
+    "educationLevels": ["Undergraduate (UG)", "Postgraduate"],
+    "streams": ["Engineering & Tech", "Medical & Allied", "Science"],
+    "states": ["All India"],
+    "maxIncomeLakh": 4.5,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "First-year students in Engineering, MBBS, MBA, or Master’s in Geology/Geophysics.",
+        "Open to SC/ST/OBC (income ≤ ₹4.5L) and General-EWS (income ≤ ₹2L) with 60%+ in Class 12.",
+        "50% of all 2,000 scholarships are reserved for girl students."
+      ],
+      "hi": [
+        "इंजीनियरिंग, MBBS, MBA या भूविज्ञान/भूभौतिकी स्नातकोत्तर के प्रथम वर्ष के विद्यार्थियों के लिए।",
+        "SC/ST/OBC (आय ≤ ₹4.5 लाख) और General-EWS (आय ≤ ₹2 लाख) तथा 12वीं में 60%+ अंक आवश्यक।",
+        "सभी 2,000 छात्रवृत्तियों में से 50% छात्राओं के लिए आरक्षित हैं।"
+      ],
+      "mr": [
+        "अभियांत्रिकी, MBBS, MBA किंवा भूविज्ञान/भूभौतिकी पदव्युत्तर प्रथम वर्षाच्या विद्यार्थ्यांसाठी.",
+        "SC/ST/OBC (उत्पन्न ≤ ₹४.५ लाख) व General-EWS (उत्पन्न ≤ ₹२ लाख) आणि बारावीत ६०%+ गुण.",
+        "एकूण २,००० शिष्यवृत्त्यांपैकी ५०% विद्यार्थिनींसाठी राखीव आहेत."
+      ]
+    },
+    "docKeys": ["marks12", "income", "admission", "caste", "bank"],
+    "steps": {
+      "en": [
+        "Visit ongcscholar.org and select your category (General-EWS, OBC, or SC/ST).",
+        "Upload Class 12 marksheet, income certificate, and college bonafide.",
+        "Submit and get institutional endorsement where requested."
+      ],
+      "hi": [
+        "ongcscholar.org पर जाएँ और अपनी श्रेणी (General-EWS, OBC या SC/ST) चुनें।",
+        "12वीं की अंकतालिका, आय प्रमाणपत्र और कॉलेज बोनाफाइड अपलोड करें।",
+        "आवेदन जमा करें और आवश्यकता होने पर संस्थान से प्रमाणित कराएँ।"
+      ],
+      "mr": [
+        "ongcscholar.org वर जा आणि तुमचा प्रवर्ग (General-EWS, OBC किंवा SC/ST) निवडा.",
+        "बारावी गुणपत्रिका, उत्पन्नाचा दाखला आणि बोनाफाइड अपलोड करा.",
+        "अर्ज सादर करून आवश्यक असल्यास महाविद्यालयाची स्वाक्षरी घ्या."
+      ]
+    },
+    "officialUrl": "https://ongcscholar.org/"
+  },
+  {
+    "id": "reliance",
+    "category": "Scholarship",
+    "name": {
+      "en": "Reliance Foundation Undergraduate Scholarship",
+      "hi": "रिलायंस फाउंडेशन स्नातक छात्रवृत्ति",
+      "mr": "रिलायन्स फाउंडेशन पदवी शिष्यवृत्ती"
+    },
+    "source": {
+      "en": "Reliance Foundation",
+      "hi": "रिलायंस फाउंडेशन",
+      "mr": "रिलायन्स फाउंडेशन"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-12-20",
+    "status": "upcoming",
+    "cycleNote": {
+      "en": "2026–27 applications closed · Results Dec 2026",
+      "hi": "2026–27 आवेदन बंद · परिणाम दिसंबर 2026 में",
+      "mr": "२०२६–२७ अर्ज बंद · निकाल डिसेंबर २०२६ मध्ये"
+    },
+    "benefit": {
+      "en": "Up to ₹2,00,000 over your degree + mentorship",
+      "hi": "पूरी डिग्री के दौरान ₹2,00,000 तक और मार्गदर्शन",
+      "mr": "पदवीच्या कालावधीत ₹२,००,००० पर्यंत व मार्गदर्शन"
+    },
+    "educationLevels": ["Undergraduate (UG)"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": 15,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "Indian residents in the first year of a regular full-time undergraduate degree.",
+        "Minimum 60% in Class 12 and household income under ₹15 lakh (priority < ₹2.5L).",
+        "2026–27 intake closed in Oct 2026 (results Dec 2026); bookmark for the next annual round."
+      ],
+      "hi": [
+        "भारत में नियमित पूर्णकालिक स्नातक पाठ्यक्रम के प्रथम वर्ष के विद्यार्थियों के लिए।",
+        "कक्षा 12 में न्यूनतम 60% अंक और पारिवारिक आय ₹15 लाख से कम (₹2.5 लाख से कम को प्राथमिकता)।",
+        "2026–27 के आवेदन अक्टूबर में बंद हुए; अगले वार्षिक चक्र के लिए सहेजें।"
+      ],
+      "mr": [
+        "भारतातील नियमित पूर्णवेळ पदवीच्या पहिल्या वर्षातील विद्यार्थ्यांसाठी.",
+        "बारावीत किमान ६०% गुण आणि कौटुंबिक उत्पन्न ₹१५ लाखांपेक्षा कमी.",
+        "२०२६–२७ अर्जप्रक्रिया ऑक्टोबरमध्ये बंद झाली; पुढील वार्षिक फेरीसाठी जतन करा."
+      ]
+    },
+    "docKeys": ["marks12", "income", "admission"],
+    "steps": {
+      "en": [
+        "Monitor scholarships.reliancefoundation.org for the upcoming UG call.",
+        "Complete the online application and mandatory aptitude test.",
+        "Keep Class 12 marksheet and income certificate ready in advance."
+      ],
+      "hi": [
+        "आगामी स्नातक विज्ञप्ति के लिए scholarships.reliancefoundation.org देखें।",
+        "ऑनलाइन आवेदन और अनिवार्य योग्यता परीक्षा पूरी करें।",
+        "कक्षा 12 की अंकतालिका और आय प्रमाणपत्र पहले से तैयार रखें।"
+      ],
+      "mr": [
+        "पुढील पदवी अर्जासाठी scholarships.reliancefoundation.org पहात राहा.",
+        "ऑनलाइन अर्ज आणि अनिवार्य कल चाचणी पूर्ण करा.",
+        "बारावीची गुणपत्रिका आणि उत्पन्नाचा दाखला आधीच तयार ठेवा."
+      ]
+    },
+    "officialUrl": "https://scholarships.reliancefoundation.org/UG_Scholarship.aspx"
+  },
+  {
+    "id": "pankh",
+    "category": "Scholarship",
+    "name": {
+      "en": "Tata Capital Pankh Scholarship",
+      "hi": "टाटा कैपिटल पंख छात्रवृत्ति",
+      "mr": "टाटा कॅपिटल पंख शिष्यवृत्ती"
+    },
+    "source": {
+      "en": "Tata Capital Limited",
+      "hi": "टाटा कैपिटल लिमिटेड",
+      "mr": "टाटा कॅपिटल लिमिटेड"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2026-11-30",
+    "status": "closing",
+    "cycleNote": {
+      "en": "2026–27 cycle closing 30 Nov · Check portal",
+      "hi": "2026–27 चक्र 30 नवंबर तक · पोर्टल देखें",
+      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पोर्टल तपासा"
+    },
+    "benefit": {
+      "en": "Up to 80% tuition fee waiver (capped ₹10k–₹12k+)",
+      "hi": "ट्यूशन शुल्क में 80% तक सहायता",
+      "mr": "शिक्षण शुल्काच्या ८०% पर्यंत मदत"
+    },
+    "educationLevels": ["Class 11-12", "Diploma", "Undergraduate (UG)"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": 2.5,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "For Indian students in Classes 11–12, Diploma/ITI, or general/professional UG degrees.",
+        "At least 60% in the previous class/semester and annual family income ≤ ₹2.5 lakh.",
+        "Children of Tata Capital or Buddy4Study employees are excluded."
+      ],
+      "hi": [
+        "कक्षा 11–12, डिप्लोमा/ITI या स्नातक पाठ्यक्रमों के भारतीय विद्यार्थियों के लिए।",
+        "पिछली परीक्षा में कम से कम 60% अंक और पारिवारिक आय ₹2.5 लाख या कम।",
+        "टाटा कैपिटल या बडी4स्टडी कर्मचारियों के बच्चे पात्र नहीं हैं।"
+      ],
+      "mr": [
+        "इयत्ता ११वी–१२वी, पदविका/ITI किंवा पदवी अभ्यासक्रमातील भारतीय विद्यार्थ्यांसाठी.",
+        "मागील परीक्षेत किमान ६०% गुण आणि कौटुंबिक उत्पन्न ₹२.५ लाखांपर्यंत.",
+        "टाटा कॅपिटल किंवा बडी४स्टडी कर्मचाऱ्यांची मुले पात्र नाहीत."
+      ]
+    },
+    "docKeys": ["marks", "income", "admission", "fees"],
+    "steps": {
+      "en": [
+        "Check the active batch window on Tata Capital Pankh / Buddy4Study.",
+        "Select your education track and attach fee receipt + income proof.",
+        "Submit and track verification status online."
+      ],
+      "hi": [
+        "टाटा कैपिटल पंख / बडी4स्टडी पर सक्रिय आवेदन तिथि देखें।",
+        "अपना शिक्षा वर्ग चुनें और शुल्क रसीद व आय प्रमाणपत्र संलग्न करें।",
+        "आवेदन जमा करें और ऑनलाइन स्थिति देखें।"
+      ],
+      "mr": [
+        "टाटा कॅपिटल पंख / बडी४स्टडी वर चालू अर्ज मुदत तपासा.",
+        "तुमचा शिक्षण गट निवडा आणि शुल्क पावती व उत्पन्नाचा दाखला जोडा.",
+        "अर्ज सादर करून ऑनलाइन स्थिती तपासा."
+      ]
+    },
+    "officialUrl": "https://www.tatacapital.com/sustainability/education.html"
+  },
+  {
+    "id": "pmis",
+    "category": "Internship",
+    "name": {
+      "en": "Prime Minister’s Internship Scheme (PMIS)",
+      "hi": "प्रधानमंत्री इंटर्नशिप योजना (PMIS)",
+      "mr": "पंतप्रधान इंटर्नशिप योजना (PMIS)"
+    },
+    "source": {
+      "en": "Ministry of Corporate Affairs, Govt. of India",
+      "hi": "कॉर्पोरेट कार्य मंत्रालय, भारत सरकार",
+      "mr": "कॉर्पोरेट व्यवहार मंत्रालय, भारत सरकार"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-01-31",
+    "status": "open",
+    "cycleNote": {
+      "en": "Rolling cohort cycles on MCA portal",
+      "hi": "एमसीए पोर्टल पर चरणबद्ध आवेदन",
+      "mr": "एमसीए पोर्टलवर टप्प्याटप्प्याने अर्ज"
+    },
+    "benefit": {
+      "en": "₹5,000/month stipend + ₹6,000 one-time grant (12 months)",
+      "hi": "₹5,000 प्रतिमाह मानदेय + ₹6,000 एकमुश्त सहायता (12 माह)",
+      "mr": "₹५,००० प्रतिमाह मानधन + ₹६,००० एकरकमी मदत (१२ महिने)"
+    },
+    "educationLevels": ["Class 11-12", "Diploma", "Undergraduate (UG)"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": 8,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "Indian youth aged 21–24 who passed Class 10/12, ITI, Diploma, or graduate degrees.",
+        "Family annual income ≤ ₹8 lakh and no family member in permanent government service.",
+        "Hands-on 12-month corporate training across top 500 companies in India."
+      ],
+      "hi": [
+        "21–24 वर्ष के भारतीय युवा जिन्होंने 10वीं/12वीं, ITI, डिप्लोमा या स्नातक पास किया है।",
+        "पारिवारिक आय ₹8 लाख या कम तथा परिवार में कोई स्थायी सरकारी कर्मचारी न हो।",
+        "भारत की शीर्ष 500 कंपनियों में 12 महीने का व्यावहारिक प्रशिक्षण।"
+      ],
+      "mr": [
+        "२१–२४ वयोगटातील भारतीय युवक ज्यांनी १०वी/१२वी, ITI, पदविका किंवा पदवी पूर्ण केली आहे.",
+        "कौटुंबिक उत्पन्न ₹८ लाखांपर्यंत व कुटुंबात कायमस्वरूपी सरकारी नोकरी नसावी.",
+        "भारतातील आघाडीच्या ५०० कंपन्यांमध्ये १२ महिन्यांचे प्रत्यक्ष प्रशिक्षण."
+      ]
+    },
+    "docKeys": ["marks", "income", "bank", "resume"],
+    "steps": {
+      "en": [
+        "Register on pminternship.mca.gov.in and complete e-KYC.",
+        "Filter internships by district, sector, and skills and apply to up to 5 roles.",
+        "Track offer shortlists directly on your MCA candidate dashboard."
+      ],
+      "hi": [
+        "pminternship.mca.gov.in पर पंजीकरण करें और e-KYC पूरा करें।",
+        "ज़िला, क्षेत्र और कौशल के अनुसार खोजें और अधिकतम 5 अवसरों में आवेदन करें।",
+        "अपने डैशबोर्ड पर चयन सूची की स्थिति देखें।"
+      ],
+      "mr": [
+        "pminternship.mca.gov.in वर नोंदणी करा आणि e-KYC पूर्ण करा.",
+        "जिल्हा, क्षेत्र व कौशल्यानुसार शोधून कमाल ५ संधींसाठी अर्ज करा.",
+        "तुमच्या डॅशबोर्डवर निवड यादी तपासा."
+      ]
+    },
+    "officialUrl": "https://pminternship.mca.gov.in/"
+  },
+  {
+    "id": "aicte-internship",
+    "category": "Internship",
+    "name": {
+      "en": "AICTE National Internship Portal (Tech & TULIP Roles)",
+      "hi": "एआईसीटीई राष्ट्रीय इंटर्नशिप पोर्टल (टेक व ट्यूलिप)",
+      "mr": "एआयसीटीई राष्ट्रीय इंटर्नशिप पोर्टल (टेक व ट्यूलिप)"
+    },
+    "source": {
+      "en": "AICTE / Ministry of Education",
+      "hi": "एआईसीटीई / शिक्षा मंत्रालय",
+      "mr": "एआयसीटीई / शिक्षण मंत्रालय"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-01-20",
+    "status": "open",
+    "cycleNote": {
+      "en": "Open year-round across 10,000+ orgs",
+      "hi": "वर्ष भर खुले अवसर · 10,000+ संस्थान",
+      "mr": "वर्षभर खुले · १०,०००+ संस्था"
+    },
+    "benefit": {
+      "en": "Verified internships (stipend varies by company/ULB)",
+      "hi": "सत्यापित इंटर्नशिप (कंपनी/संस्थान के अनुसार मानदेय)",
+      "mr": "पडताळलेली इंटर्नशिप (संस्थेनुसार मानधन)"
+    },
+    "educationLevels": ["Diploma", "Undergraduate (UG)", "Postgraduate"],
+    "streams": ["Engineering & Tech", "Science"],
+    "states": ["All India", "Maharashtra"],
+    "maxIncomeLakh": null,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "Students in AICTE-approved engineering, diploma, and technical programmes.",
+        "Includes virtual/remote internships, Smart City TULIP roles, and PSU openings.",
+        "Credits count directly toward mandatory university internship requirements."
+      ],
+      "hi": [
+        "एआईसीटीई मान्यता प्राप्त इंजीनियरिंग, डिप्लोमा और तकनीकी पाठ्यक्रमों के विद्यार्थियों के लिए।",
+        "वर्चुअल, स्मार्ट सिटी ट्यूलिप और सार्वजनिक उपक्रमों के अवसर शामिल हैं।",
+        "विश्वविद्यालय के अनिवार्य इंटर्नशिप क्रेडिट के लिए मान्य।"
+      ],
+      "mr": [
+        "एआयसीटीई मान्यताप्राप्त अभियांत्रिकी, पदविका व तांत्रिक विद्यार्थ्यांसाठी.",
+        "ऑनलाइन, स्मार्ट सिटी ट्यूलिप व सरकारी उपक्रमांतील संधी उपलब्ध.",
+        "विद्यापीठाच्या अनिवार्य इंटर्नशिप क्रेडिटसाठी ग्राह्य धरले जातात."
+      ]
+    },
+    "docKeys": ["resume", "admission", "marks"],
+    "steps": {
+      "en": [
+        "Create a student account on internship.aicte-india.org using your college email/ID.",
+        "Filter by state (e.g. Maharashtra) or Work From Home.",
+        "Apply with your résumé and download completion certificates for academic credit."
+      ],
+      "hi": [
+        "internship.aicte-india.org पर छात्र खाता बनाएँ।",
+        "राज्य (जैसे महाराष्ट्र) या घर से काम विकल्प चुनकर खोजें।",
+        "जीवनवृत्त के साथ आवेदन करें और पूर्णता प्रमाणपत्र डाउनलोड करें।"
+      ],
+      "mr": [
+        "internship.aicte-india.org वर विद्यार्थी खाते तयार करा.",
+        "राज्य (उदा. महाराष्ट्र) किंवा घरून काम पर्याय निवडून शोधा.",
+        "परिचयपत्रासह अर्ज करा आणि पूर्णत्व प्रमाणपत्र डाउनलोड करा."
+      ]
+    },
+    "officialUrl": "https://internship.aicte-india.org/"
+  },
+  {
+    "id": "internshala",
+    "category": "Internship",
+    "name": {
+      "en": "Internshala First-Gen & Tier-2/3 Tech Internship Drive",
+      "hi": "इंटर्नशाला तकनीकी इंटर्नशिप अभियान — पहली पीढ़ी व छोटे शहर",
+      "mr": "इंटर्नशाला तांत्रिक इंटर्नशिप मोहीम — पहिली पिढी व लहान शहरे"
+    },
+    "source": {
+      "en": "Internshala",
+      "hi": "इंटर्नशाला",
+      "mr": "इंटर्नशाला"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-01-25",
+    "status": "open",
+    "cycleNote": {
+      "en": "Active remote & city internships",
+      "hi": "सक्रिय दूरस्थ व क्षेत्रीय इंटर्नशिप",
+      "mr": "सक्रिय ऑनलाइन व स्थानिक संधी"
+    },
+    "benefit": {
+      "en": "Remote or hybrid work experience; stipends vary by role",
+      "hi": "दूरस्थ या मिश्रित कार्य अनुभव, मानदेय पद के अनुसार",
+      "mr": "घरून किंवा संमिश्र कामाचा अनुभव, पदानुसार मानधन"
+    },
+    "educationLevels": ["Undergraduate (UG)", "Diploma"],
+    "streams": ["Engineering & Tech", "Arts & Commerce"],
+    "states": ["All India"],
+    "maxIncomeLakh": null,
+    "firstGenBoost": true,
+    "eligibilityBullets": {
+      "en": [
+        "Curated entry-level remote internships ideal for first-generation and Tier-2/3 students.",
+        "Zero registration fee—always avoid internships asking candidates for money.",
+        "Filter by Work From Home, Part-Time, and Stipend Assured."
+      ],
+      "hi": [
+        "पहली पीढ़ी और छोटे शहरों के विद्यार्थियों के लिए उपयुक्त शुरुआती दूरस्थ इंटर्नशिप।",
+        "पंजीकरण पूरी तरह निःशुल्क है—पैसे माँगने वाले अवसरों से बचें।",
+        "घर से काम, अंशकालिक और निश्चित मानदेय फ़िल्टर का उपयोग करें।"
+      ],
+      "mr": [
+        "पहिल्या पिढीतील आणि लहान शहरांतील विद्यार्थ्यांसाठी उपयुक्त सुरुवातीच्या संधी.",
+        "नोंदणी पूर्णपणे मोफत आहे—पैसे मागणाऱ्या प्रस्तावांपासून दूर राहा.",
+        "घरून काम, अर्धवेळ आणि निश्चित मानधन फिल्टर वापरा."
+      ]
+    },
+    "docKeys": ["resume", "project"],
+    "steps": {
+      "en": [
+        "Open Internshala listings and filter for Work From Home + your skills.",
+        "Check stipend, duration, and employer reviews before applying.",
+        "Apply with a concise 1-page résumé and 1–2 live project links."
+      ],
+      "hi": [
+        "इंटर्नशाला खोलें और घर से काम व कौशल के अनुसार पद चुनें।",
+        "आवेदन से पहले मानदेय, अवधि और समीक्षाएँ देखें।",
+        "1 पृष्ठ के जीवनवृत्त और 1–2 प्रोजेक्ट लिंक के साथ आवेदन करें।"
+      ],
+      "mr": [
+        "इंटर्नशाला उघडून घरून काम व कौशल्यानुसार पदे निवडा.",
+        "अर्जापूर्वी मानधन, कालावधी व पुनरावलोकने तपासा.",
+        "१ पानी परिचयपत्र आणि १–२ प्रकल्प दुव्यांसह अर्ज करा."
+      ]
+    },
+    "officialUrl": "https://internshala.com/internships/"
+  },
+  {
+    "id": "iit-madras",
+    "category": "Fellowship",
+    "name": {
+      "en": "IIT Madras Summer Research Fellowship (SFP)",
+      "hi": "आईआईटी मद्रास ग्रीष्मकालीन शोध अध्येतावृत्ति (SFP)",
+      "mr": "आयआयटी मद्रास उन्हाळी संशोधनवृत्ती (SFP)"
+    },
+    "source": {
+      "en": "Indian Institute of Technology Madras",
+      "hi": "भारतीय प्रौद्योगिकी संस्थान मद्रास",
+      "mr": "भारतीय तंत्रज्ञान संस्था मद्रास"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-02-26",
+    "status": "upcoming",
+    "cycleNote": {
+      "en": "Annual cycle opens ~Feb–Mar for May–Jul batch",
+      "hi": "वार्षिक चक्र फरवरी–मार्च में खुलता है",
+      "mr": "वार्षिक फेरी फेब्रुवारी–मार्चमध्ये सुरू होते"
+    },
+    "benefit": {
+      "en": "₹15,000/month stipend + 2-month IIT faculty mentorship",
+      "hi": "₹15,000 प्रतिमाह मानदेय + प्राध्यापक मार्गदर्शन (2 माह)",
+      "mr": "₹१५,००० प्रतिमाह मानधन + प्राध्यापकांचे मार्गदर्शन (२ महिने)"
+    },
+    "educationLevels": ["Undergraduate (UG)", "Postgraduate"],
+    "streams": ["Engineering & Tech", "Science", "Arts & Commerce"],
+    "states": ["All India"],
+    "maxIncomeLakh": null,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "Open to non-IIT students in 3rd year B.E./B.Tech./B.Sc.(Engg) or 1st year M.E./M.Tech./M.Sc./M.A.",
+        "Requires strong academic rank and statement of research interest.",
+        "Applications normally open every Feb–March; bookmark early to prepare."
+      ],
+      "hi": [
+        "गैर-IIT संस्थानों के तृतीय वर्ष B.Tech या प्रथम वर्ष M.Tech/M.Sc/MA विद्यार्थियों के लिए।",
+        "मजबूत शैक्षणिक रैंक और शोध रुचि विवरण आवश्यक है।",
+        "आवेदन सामान्यतः फरवरी–मार्च में खुलते हैं; तैयारी के लिए सहेजें।"
+      ],
+      "mr": [
+        "गैर-IIT महाविद्यालयांतील तृतीय वर्ष B.Tech किंवा प्रथम वर्ष M.Tech/M.Sc विद्यार्थ्यांसाठी.",
+        "उत्कृष्ट शैक्षणिक गुण व संशोधन स्वारस्य पत्र आवश्यक.",
+        "अर्ज साधारणतः फेब्रुवारी–मार्चमध्ये सुरू होतात; तयारीसाठी जतन करा."
+      ]
+    },
+    "docKeys": ["marks", "resume", "letter", "admission"],
+    "steps": {
+      "en": [
+        "Identify 2–3 IIT Madras departments and faculty research topics.",
+        "Prepare academic transcripts, résumé, and rank certificate from college.",
+        "Apply online as soon as the Feb–March registration portal opens."
+      ],
+      "hi": [
+        "आईआईटी मद्रास के 2–3 विभाग और शोध विषय चुनें।",
+        "अंकतालिका, जीवनवृत्त और कॉलेज रैंक प्रमाणपत्र तैयार रखें।",
+        "फरवरी–मार्च में पोर्टल खुलते ही ऑनलाइन आवेदन करें।"
+      ],
+      "mr": [
+        "आयआयटी मद्रासचे २–३ विभाग आणि संशोधनाचे विषय निवडा.",
+        "गुणपत्रिका, परिचयपत्र आणि महाविद्यालयाचे रँक प्रमाणपत्र तयार ठेवा.",
+        "फेब्रुवारी–मार्चमध्ये पोर्टल सुरू होताच ऑनलाइन अर्ज करा."
+      ]
+    },
+    "officialUrl": "https://ssp.iitm.ac.in/summer-fellowship-registration"
+  },
+  {
+    "id": "ias-fellowship",
+    "category": "Fellowship",
+    "name": {
+      "en": "Science Academies’ Summer Research Fellowship (IASc–INSA–NASI)",
+      "hi": "विज्ञान अकादमियों की ग्रीष्मकालीन शोध अध्येतावृत्ति",
+      "mr": "विज्ञान अकादमींची उन्हाळी संशोधनवृत्ती (IASc–INSA–NASI)"
+    },
+    "source": {
+      "en": "Indian Academy of Sciences, Bengaluru",
+      "hi": "भारतीय विज्ञान अकादमी, बेंगलुरु",
+      "mr": "भारतीय विज्ञान अकादमी, बेंगळुरू"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-01-31",
+    "status": "upcoming",
+    "cycleNote": {
+      "en": "Annual winter/spring intake · Check IASc portal",
+      "hi": "वार्षिक शीतकालीन/वसंत चक्र · पोर्टल देखें",
+      "mr": "वार्षिक फेरी · IASc पोर्टल तपासा"
+    },
+    "benefit": {
+      "en": "8-week paid research fellowship under top Indian scientists",
+      "hi": "देश के शीर्ष वैज्ञानिकों के साथ 8 सप्ताह की सवेतन शोध अध्येतावृत्ति",
+      "mr": "देशातील नामवंत शास्त्रज्ञांसोबत ८ आठवड्यांची सवेतन संशोधनवृत्ती"
+    },
+    "educationLevels": ["Undergraduate (UG)", "Postgraduate"],
+    "streams": ["Science", "Engineering & Tech"],
+    "states": ["All India"],
+    "maxIncomeLakh": null,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "Jointly run by IASc (Bengaluru), INSA (New Delhi), and NASI (Prayagraj).",
+        "Open to BS/B.Sc., B.E./B.Tech., and MS/M.Sc./M.E./M.Tech. students with ≥ 65% core marks.",
+        "Covers monthly fellowship allowance + travel support to host lab."
+      ],
+      "hi": [
+        "IASc (बेंगलुरु), INSA (नई दिल्ली) और NASI (प्रयागराज) द्वारा संयुक्त रूप से संचालित।",
+        "B.Sc./B.Tech./M.Sc./M.Tech. विद्यार्थियों (न्यूनतम 65% अंक) के लिए खुला है।",
+        "मासिक शोध भत्ता और यात्रा सहायता शामिल है।"
+      ],
+      "mr": [
+        "IASc (बेंगळुरू), INSA (नवी दिल्ली) व NASI (प्रयागराज) यांचा संयुक्त उपक्रम.",
+        "B.Sc./B.Tech./M.Sc./M.Tech. विद्यार्थ्यांसाठी (किमान ६५% गुण आवश्यक).",
+        "मासिक संशोधन भत्ता व प्रवास खर्चाची तरतूद असते."
+      ]
+    },
+    "docKeys": ["marks", "letter", "resume"],
+    "steps": {
+      "en": [
+        "Visit ias.ac.in (Fellowships section) for the latest Summer Research call.",
+        "Write a clear 250-word area-of-interest statement.",
+        "Upload marksheets from Class 10 onward and arrange a teacher recommendation."
+      ],
+      "hi": [
+        "नवीनतम शोध अध्येतावृत्ति के लिए ias.ac.in पर जाएँ।",
+        "250 शब्दों में अपनी शोध रुचि का स्पष्ट विवरण लिखें।",
+        "कक्षा 10 से आगे की अंकतालिकाएँ और शिक्षक की अनुशंसा अपलोड करें।"
+      ],
+      "mr": [
+        "अद्ययावत संशोधनवृत्तीसाठी ias.ac.in (Fellowships) वर जा.",
+        "२५० शब्दांत तुमच्या संशोधनाच्या आवडीविषयी स्पष्ट टिपण लिहा.",
+        "१०वीपासूनच्या गुणपत्रिका अपलोड करा आणि शिक्षकांचे शिफारसपत्र जोडा."
+      ]
+    },
+    "officialUrl": "https://www.ias.ac.in/"
+  },
+  {
+    "id": "sih",
+    "category": "Competition",
+    "name": {
+      "en": "Smart India Hackathon (SIH) Student Innovation Track",
+      "hi": "स्मार्ट इंडिया हैकाथॉन (SIH) छात्र नवाचार वर्ग",
+      "mr": "स्मार्ट इंडिया हॅकाथॉन (SIH) विद्यार्थी नवकल्पना गट"
+    },
+    "source": {
+      "en": "Ministry of Education’s Innovation Cell & AICTE",
+      "hi": "शिक्षा मंत्रालय नवाचार प्रकोष्ठ व एआईसीटीई",
+      "mr": "शिक्षण मंत्रालय नवोपक्रम कक्ष व एआयसीटीई"
+    },
+    "verifiedDate": "Nov 2026",
+    "deadlineDate": "2027-02-12",
+    "status": "upcoming",
+    "cycleNote": {
+      "en": "Finals Dec 2026 · Prep early for 2027 SPOC nomination",
+      "hi": "फाइनल दिसंबर 2026 · 2027 नामांकन की तैयारी करें",
+      "mr": "अंतिम फेरी डिसेंबर २०२६ · २०२७ साठी तयारी करा"
+    },
+    "benefit": {
+      "en": "₹1,00,000+ per winning problem statement & ministry mentorship",
+      "hi": "विजेता टीम को ₹1,00,000+ पुरस्कार और मंत्रालय मार्गदर्शन",
+      "mr": "विजेत्या संघाला ₹१,००,०००+ बक्षीस व मंत्रालयाचे मार्गदर्शन"
+    },
+    "educationLevels": ["Diploma", "Undergraduate (UG)", "Postgraduate"],
+    "streams": ["All"],
+    "states": ["All India"],
+    "maxIncomeLakh": null,
+    "firstGenBoost": false,
+    "eligibilityBullets": {
+      "en": [
+        "Teams of 6 students (typically with at least one female member) from an Indian institute.",
+        "Solve real hardware or software problem statements published by government ministries.",
+        "College SPOC nominates winning internal-hackathon teams onto sih.gov.in."
+      ],
+      "hi": [
+        "भारतीय संस्थान के 6 विद्यार्थियों की टीम (सामान्यतः कम से कम एक छात्रा अनिवार्य)।",
+        "मंत्रालयों द्वारा दी गई वास्तविक हार्डवेयर या सॉफ्टवेयर समस्याओं का समाधान करें।",
+        "कॉलेज के आंतरिक हैकाथॉन के बाद SPOC टीम का नामांकन करता है।"
+      ],
+      "mr": [
+        "भारतीय संस्थेतील ६ विद्यार्थ्यांचा संघ (साधारणपणे किमान एक विद्यार्थिनी आवश्यक).",
+        "सरकारी मंत्रालयांच्या प्रत्यक्ष हार्डवेअर किंवा सॉफ्टवेअर समस्यांवर उपाय तयार करा.",
+        "महाविद्यालयाच्या अंतर्गत हॅकाथॉननंतर SPOC संघाचे नामांकन करतो."
+      ]
+    },
+    "docKeys": ["idea", "team", "admission"],
+    "steps": {
+      "en": [
+        "Review official problem statements on sih.gov.in with a 6-member team.",
+        "Prepare the official SIH idea presentation template.",
+        "Win or qualify at your college’s internal hackathon so your SPOC submits your team."
+      ],
+      "hi": [
+        "6 सदस्यीय टीम के साथ sih.gov.in पर समस्याएँ देखें।",
+        "आधिकारिक SIH विचार प्रस्तुति प्रारूप में स्लाइड तैयार करें।",
+        "कॉलेज के आंतरिक हैकाथॉन में भाग लेकर SPOC द्वारा नामांकन कराएँ।"
+      ],
+      "mr": [
+        "६ सदस्यांच्या संघासह sih.gov.in वरील समस्या निवडा.",
+        "अधिकृत SIH सादरीकरण नमुन्यात कल्पना तयार करा.",
+        "महाविद्यालयाच्या अंतर्गत हॅकाथॉनद्वारे SPOC कडून नामांकन मिळवा."
+      ]
+    },
+    "officialUrl": "https://www.sih.gov.in/"
+  }
+]
