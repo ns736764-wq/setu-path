@@ -849,7 +849,10 @@ function Workspace({book,change,temporary}) {
   function changeGender(next) {
     setMeta({gender:next});
   }
-  function navigate(next) {setTab(next); window.scrollTo({top:0,behavior:"instant"});}
+  function navigate(next) {
+    setTab(next);
+    window.scrollTo({top:0,behavior:lite?"instant":"smooth"});
+  }
   function resetDiscovery() {
     setCat(all); setSourceMode("all"); setRevision(r=>r+1);
   }
@@ -859,13 +862,16 @@ function Workspace({book,change,temporary}) {
   }
   function showMatches(focusResults=false) {
     setTab("discover");
+    setHighlight(true);
+    clearTimeout(demoTimer.current);
+    demoTimer.current=setTimeout(()=>setHighlight(false),1400);
     cancelAnimationFrame(scrollFrame.current);
     scrollFrame.current=requestAnimationFrame(()=>{
       const results=feed.current, topBar=header.current;
       if(!results||!topBar) return;
       if(focusResults) results.querySelector("#sp-feed-title")?.focus({preventScroll:true});
       const offset=getComputedStyle(topBar).position==="sticky"?topBar.offsetHeight:0;
-      window.scrollTo({top:window.scrollY+results.getBoundingClientRect().top-offset-12,behavior:"instant"});
+      window.scrollTo({top:window.scrollY+results.getBoundingClientRect().top-offset-14,behavior:lite?"instant":"smooth"});
     });
   }
   function updateItem(id,edit) {
@@ -916,7 +922,7 @@ function Workspace({book,change,temporary}) {
       </div></div>
       <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
     </header>
-    <main className="sp-wrap sp-main flex-1">
+    <main className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
       {lite&&<p className="sp-status" role="status"><Zap/>{t("Low-Bandwidth View Active — live external API auto-sync paused to save data","कम बैंडविड्थ दृश्य चालू — डेटा बचाने के लिए लाइव फ़ीड रुका है","कमी बँडविड्थ दृश्य सुरू — डेटा वाचवण्यासाठी थेट सिंक थांबवले आहे")}</p>}
       {temporary&&<p className="sp-status" role="status"><AlertTriangle/>{t("Browser storage is unavailable. Changes last until this tab closes.","ब्राउज़र में सहेजना उपलब्ध नहीं है। बदलाव इस टैब के बंद होने तक रहेंगे।","ब्राउझरमध्ये जतन करता येत नाही. बदल हा टॅब बंद करेपर्यंत राहतील.")}</p>}
       {tab==="discover"&&<>
@@ -1001,7 +1007,7 @@ function Workspace({book,change,temporary}) {
           apply={()=>{handleSaveProfile();setCat(all);setSourceMode("all");showMatches(true);}}
           reset={()=>{change(b=>({...b,profile:defaults,profileMeta:emptyMeta}));resetDiscovery();setHighlight(false);setProfileSavedNote("");}}/>
       </>}
-    </main>
+    </div></main>
     <footer className="sp-footer"><div className="sp-wrap"><strong className="sp-footer-gold">SetuPath · PS 06</strong> <span>{t("Free for Students | Institutional SaaS Ready for Colleges & NGOs • Optional account backups","विद्यार्थियों के लिए निःशुल्क | कॉलेज और गैर-सरकारी संगठनों के लिए संस्थागत सेवा • वैकल्पिक खाता बैकअप","विद्यार्थ्यांसाठी मोफत | महाविद्यालये व स्वयंसेवी संस्थांसाठी संस्थात्मक सेवा • ऐच्छिक खाते बॅकअप")}</span></div></footer>
     {guide&&<Guide o={guide} docs={tracked[guide.id]?.docs||[]} readyDocs={readyDocs} toggle={id=>updateItem(guide.id,v=>({...v,docs:v.docs.includes(id)?v.docs.filter(x=>x!==id):[...v.docs,id]}))} close={()=>setGuide(null)} changeLanguage={setLang} lite={lite}/>}
     <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
