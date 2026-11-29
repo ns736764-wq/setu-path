@@ -1,5 +1,6 @@
 import {extra} from "./translations";
-import {Cloud,useAccount} from "./Cloud";
+import {AuthModal, Cloud, useAccount} from "./Cloud";
+import {styles} from "./styles";
 import {regions, namedRegions} from "../lib/regions.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
@@ -669,7 +670,7 @@ function Tracker({updateStage,items,tracked,readyDocs,open,remove,browse}) {
 }
 
 const emptyItem = {saved:false,docs:[]};
-function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,toggleDoc,apply,reset}) {
+function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,toggleDoc,onSaveProfile,apply,reset,savedNote}) {
   const lang=useContext(Language), t=useText();
   return <>
     <div className="sp-page-heading"><h1>{profileTitle[lang]}</h1></div>
@@ -704,9 +705,11 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
         </div>
         <FirstGenField checked={profile.firstGen} update={update}/>
         <div className="sp-profile-actions">
-          <button className="sp-primary" onClick={apply}>{t("Apply & View Matching Opportunities","विकल्प लागू करें और मेल खाने वाले अवसर देखें","निवड लागू करा आणि जुळणाऱ्या संधी पाहा")}<ChevronRight/></button>
-          <button onClick={reset}><RotateCcw/>{t("Reset Profile","प्रोफ़ाइल रीसेट करें","प्रोफाइल रीसेट करा")}</button>
+          <button type="button" className="sp-btn sp-btn-primary" onClick={onSaveProfile}><Check size={16}/>{t("Save Profile","प्रोफ़ाइल सहेजें","प्रोफाइल जतन करा")}</button>
+          <button type="button" className="sp-btn sp-btn-secondary" onClick={apply}>{t("View Matching Opportunities","मेल खाने वाले अवसर देखें","जुळणाऱ्या संधी पाहा")}<ChevronRight size={16}/></button>
+          <button type="button" className="sp-btn sp-btn-outline" onClick={reset}><RotateCcw size={15}/>{t("Reset Profile","प्रोफ़ाइल रीसेट करें","प्रोफाइल रीसेट करा")}</button>
         </div>
+        {savedNote && <p role="status" className="sp-profile-saved-note">{savedNote}</p>}
       </section>
       <section className="sp-panel sp-pad sp-profile-panel" aria-labelledby="sp-wallet-title">
         <h2 id="sp-wallet-title"><FolderCheck aria-hidden="true"/>{t("Master Document Readiness Wallet","सभी अवसरों के लिए दस्तावेज़ वॉलेट","सर्व संधींसाठी कागदपत्रांची यादी")}</h2>
@@ -720,11 +723,16 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
   </>;
 }
 function Workspace({book,change,temporary}) {
-  const {lang,lite,profile,profileMeta,auth,readyDocs,tracked}=book, t=useText();
+  const {lang,lite,profile,profileMeta,readyDocs,tracked}=book, t=useText();
   const {gender}=profileMeta;
   const [tab,setTab]=useState("discover"), [cat,setCat]=useState(all), [sourceMode,setSourceMode]=useState("all"), [guide,setGuide]=useState(null);
   const [notice,setNotice]=useState("");
-  const user=useAccount();
+  const auth=useAccount();
+  const {user}=auth;
+  const [authModal,setAuthModal]=useState({open:false,tab:"signin"});
+  const [syncState,setSyncState]=useState("idle");
+  const [profileSavedNote,setProfileSavedNote]=useState("");
+  const hydratedUserId=useRef(null), syncTimer=useRef(null), skipNextSync=useRef(false);
   const [revision,setRevision]=useState(0), [highlight,setHighlight]=useState(false);
   const [verifiedFeed,setVerifiedFeed]=useState(fallbackCatalog);
   const [liveFeed,setLiveFeed]=useState([]);
@@ -758,7 +766,73 @@ function Workspace({book,change,temporary}) {
   useEffect(()=>{
     if(!lite&&liveState.status==="idle") syncLiveFeed();
   },[lite]);
-  useEffect(()=>()=>{clearTimeout(demoTimer.current); cancelAnimationFrame(scrollFrame.current);},[]);
+  useEffect(()=>()=>{clearTimeout(demoTimer.current); clearTimeout(syncTimer.current); cancelAnimationFrame(scrollFrame.current);},[]);
+  useEffect(()=>{
+    if(!user?.id){hydratedUserId.current=null; setSyncState("idle"); return;}
+    if(hydratedUserId.current===user.id) return;
+    hydratedUserId.current=user.id;
+    let active=true;
+    (async()=>{
+      try{
+        const res=await auth.loadProfile();
+        if(!active) return;
+        if(res?.notebook){
+          skipNextSync.current=true;
+          change(b=>{
+            const restored=clean(res.notebook);
+            const fallbackName=user.user_metadata?.full_name?.trim()||"";
+            if(!restored.profileMeta.name && fallbackName) restored.profileMeta.name=fallbackName;
+            return restored;
+          });
+          setSyncState("saved");
+        } else if(user.user_metadata?.full_name){
+          change(b=>b.profileMeta.name?b:{...b,profileMeta:{...b.profileMeta,name:user.user_metadata.full_name.trim()}});
+        }
+      }catch{
+        if(active) setSyncState("error");
+      }
+    })();
+    return ()=>{active=false;};
+  },[user?.id]);
+  useEffect(()=>{
+    if(!user?.id || hydratedUserId.current!==user.id) return;
+    if(skipNextSync.current){skipNextSync.current=false; return;}
+    clearTimeout(syncTimer.current);
+    setSyncState("saving");
+    syncTimer.current=setTimeout(async()=>{
+      try{
+        await auth.saveProfile(book);
+        setSyncState("saved");
+      }catch{
+        setSyncState("error");
+      }
+    },900);
+    return ()=>clearTimeout(syncTimer.current);
+  },[user?.id,book.profile,book.profileMeta,book.readyDocs,book.tracked,book.lang,book.lite]);
+  async function syncNow(){
+    setSyncState("saving");
+    try{
+      await auth.saveProfile(book);
+      setSyncState("saved");
+      return "Profile and saved opportunities backed up.";
+    }catch(e){
+      setSyncState("error");
+      throw e;
+    }
+  }
+  async function handleSaveProfile(){
+    setProfileSavedNote("");
+    if(!user){
+      setProfileSavedNote(t("Saved on this device. Sign in to back up across devices.","इस डिवाइस पर सहेजा गया। अन्य डिवाइस के लिए साइन इन करें।","या डिव्हाइसवर जतन केले. इतर डिव्हाइससाठी साइन इन करा."));
+      return;
+    }
+    try{
+      await syncNow();
+      setProfileSavedNote(t("Profile saved and synced to your account.","प्रोफ़ाइल सहेजी गई और आपके खाते में सिंक हो गई।","प्रोफाइल जतन केली आणि तुमच्या खात्याशी सिंक झाली."));
+    }catch{
+      setProfileSavedNote(t("Saved on this device. Cloud sync will retry shortly.","इस डिवाइस पर सहेजा गया। क्लाउड सिंक फिर प्रयास करेगा।","या डिव्हाइसवर जतन केले. क्लाउड सिंक पुन्हा प्रयत्न करेल."));
+    }
+  }
   const setLang=next=>change(b=>({...b,lang:next}));
   const setProfile=patch=>change(b=>({...b,profile:{...b.profile,...patch}}));
   const setMeta=patch=>change(b=>{
@@ -822,7 +896,17 @@ function Workspace({book,change,temporary}) {
       <div className="sp-controls flex flex-wrap items-center"><LanguageSwitch lang={lang} change={setLang}/>
         <button className="sp-lite-switch" aria-pressed={lite} onClick={()=>change(b=>({...b,lite:!b.lite}))}><Zap/>{t("Lite Mode (2G)","हल्का मोड (2G)","हलका मोड (2G)")}<span className="sp-switch" aria-hidden="true"/></button>
         <div className="sp-account-controls">
-          <button className="sp-small" onClick={()=>navigate("profile")}><User/>{user?"My account":"Profile / Sign in"}</button>
+          {user ? (
+            <button className="sp-btn sp-btn-secondary sp-account-pill" onClick={()=>navigate("profile")}>
+              <User size={15}/>
+              <span>{profileMeta.name.trim() || user.user_metadata?.full_name || user.email}</span>
+            </button>
+          ) : (
+            <button className="sp-btn sp-btn-primary sp-header-auth-btn" onClick={()=>setAuthModal({open:true,tab:"signin"})}>
+              <LogIn size={15}/>
+              <span>{signInLabel[lang]}</span>
+            </button>
+          )}
         </div>
       </div></div>
       <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
@@ -890,13 +974,19 @@ function Workspace({book,change,temporary}) {
       </>}
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
       {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} remove={id=>updateItem(id,()=>emptyItem)} browse={()=>{reset();navigate("discover");}}/>}
-      {tab==="profile"&&<><Cloud user={user} book={book} restore={data=>change(()=>clean(data))}/><StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}
-        toggleDoc={id=>change(b=>({...b,readyDocs:b.readyDocs.includes(id)?b.readyDocs.filter(d=>d!==id):[...b.readyDocs,id]}))}
-        apply={()=>{setCat(all);setSourceMode("all");showMatches(true);}}
-        reset={()=>{change(b=>({...b,profile:defaults,profileMeta:emptyMeta}));resetDiscovery();setHighlight(false);}}/></>}
+      {tab==="profile"&&<>
+        <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
+        <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}
+          toggleDoc={id=>change(b=>({...b,readyDocs:b.readyDocs.includes(id)?b.readyDocs.filter(d=>d!==id):[...b.readyDocs,id]}))}
+          onSaveProfile={handleSaveProfile}
+          savedNote={profileSavedNote}
+          apply={()=>{handleSaveProfile();setCat(all);setSourceMode("all");showMatches(true);}}
+          reset={()=>{change(b=>({...b,profile:defaults,profileMeta:emptyMeta}));resetDiscovery();setHighlight(false);setProfileSavedNote("");}}/>
+      </>}
     </main>
     <footer className="sp-footer"><div className="sp-wrap"><strong className="sp-footer-gold">SetuPath · PS 06</strong> <span>{t("Free for Students | Institutional SaaS Ready for Colleges & NGOs • Optional account backups","विद्यार्थियों के लिए निःशुल्क | कॉलेज और गैर-सरकारी संगठनों के लिए संस्थागत सेवा • वैकल्पिक खाता बैकअप","विद्यार्थ्यांसाठी मोफत | महाविद्यालये व स्वयंसेवी संस्थांसाठी संस्थात्मक सेवा • ऐच्छिक खाते बॅकअप")}</span></div></footer>
     {guide&&<Guide o={guide} docs={tracked[guide.id]?.docs||[]} readyDocs={readyDocs} toggle={id=>updateItem(guide.id,v=>({...v,docs:v.docs.includes(id)?v.docs.filter(x=>x!==id):[...v.docs,id]}))} close={()=>setGuide(null)} changeLanguage={setLang} lite={lite}/>}
+    <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
   </div>;
 }
 export default function App() {
@@ -904,256 +994,3 @@ export default function App() {
   return <Language.Provider value={book.lang}><Workspace book={book} change={change} temporary={temporary}/></Language.Provider>;
 }
 
-// Scoped component styles keep the same layout in Canvas and in Vite,
-// including hosts with their own starter theme or without Tailwind preflight.
-const styles = `
-html:has(.sp-app){scroll-padding-top:120px}
-body:has(.sp-app){margin:0;display:block;min-width:0;background:#fbfbf6}
-#root:has(.sp-app){width:100%;max-width:none;margin:0;padding:0;text-align:left}
-.sp-app{
-  --burnt:#e35336;--burnt-deep:#b9381f;--burnt-soft:#fff1ee;
-  --cream:#f5f5dc;--cream-border:#dfd7bc;--canvas:#fbfbf6;
-  --sandy:#f4a460;--sandy-hover:#f7b67c;
-  --sienna:#a0522d;--sienna-dark:#874222;
-  --stone-200:#e6dec8;--stone-300:#d6ceb8;--stone-400:#a8a29e;--stone-600:#57534e;--stone-700:#44403c;--stone-900:#1c1917;
-  --success:#15803d;--success-bg:#f0fdf4;--warning:var(--burnt-deep);--error:#b91c1c;--info:var(--sienna);
-  --ink:var(--stone-900);--heading:var(--stone-900);--muted:var(--stone-600);--accent:var(--burnt);--green:var(--sienna);--line:var(--stone-200);
-  min-height:100vh;display:flex;flex-direction:column;background:var(--canvas);color:var(--ink);font:14px/1.55 "Source Sans 3","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;color-scheme:light
-}
-.sp-app *,.sp-app *::before,.sp-app *::after{box-sizing:border-box}
-.sp-app :where(h1,h2,h3,p,ul,ol){margin:0}
-.sp-app h1,.sp-app h2,.sp-app h3,.sp-brand strong{color:var(--heading);font-family:"Lexend","Noto Sans Devanagari",system-ui,-apple-system,sans-serif;text-wrap:pretty}
-.sp-app h1{font-size:clamp(1.85rem,3.5vw,2.5rem);line-height:1.14;font-weight:740;letter-spacing:-.042em;color:var(--stone-900)}
-.sp-app h2{font-size:clamp(1.2rem,2vw,1.5rem);line-height:1.3;font-weight:700;letter-spacing:-.035em}
-.sp-app h3{font-size:1.14rem;line-height:1.36;font-weight:680;letter-spacing:-.022em}
-.sp-app :is(button,a,select,input,textarea):focus-visible{outline:2px solid var(--burnt);outline-offset:2px}
-.sp-app :is(button,a){-webkit-tap-highlight-color:transparent}
-.sp-app button,.sp-app select,.sp-app textarea,.sp-app input{font:inherit;color:inherit}
-.sp-app button,.sp-app a.sp-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:white;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-weight:600;line-height:1.4;cursor:pointer;text-decoration:none;letter-spacing:normal;box-shadow:none;transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease}
-.sp-app button:hover,.sp-app a.sp-primary:hover{border-color:var(--stone-400)}
-.sp-app button svg,.sp-app a.sp-primary svg{width:16px;height:16px;flex-shrink:0}
-.sp-app button.sp-primary,.sp-app a.sp-primary{background:var(--sienna);border-color:var(--sienna);color:white;min-height:38px}
-.sp-app .sp-primary:hover{background:var(--sienna-dark);border-color:var(--sienna-dark)}
-.sp-wrap{width:min(calc(100% - 64px),1184px);margin-inline:auto}
-.sp-header{position:sticky;top:0;z-index:5;background:white;border-bottom:1px solid var(--line)}
-.sp-top,.sp-controls,.sp-tabs,.sp-brand,.sp-card-meta,.sp-card-actions,.sp-source,.sp-samples,.sp-pills,.sp-filter-foot,.sp-matcher-head,.sp-feed-head,.sp-voice-buttons{display:flex;align-items:center}
-.sp-top{min-height:78px;justify-content:space-between;gap:16px}
-.sp-brand{gap:11px}
-.sp-brand-symbol{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--burnt);color:var(--cream)}
-.sp-brand strong{font-size:25px;line-height:1.05;display:block;letter-spacing:-.065em;font-weight:780;color:var(--stone-900)}
-.sp-brand strong span{color:var(--sienna)}
-.sp-brand small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
-.sp-controls{gap:10px;flex-wrap:wrap}
-.sp-languages{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:3px;background:white}
-.sp-languages>svg{margin:0 4px;color:var(--muted)}
-.sp-languages button{font-size:12px;padding:4px 7px;border-color:transparent;border-radius:5px;min-height:26px}
-.sp-languages button[aria-pressed=true]{color:var(--sienna-dark);background:var(--cream);font-weight:700}
-.sp-app button.sp-lite-switch{font-size:12px;min-height:33px}
-.sp-switch{width:25px;height:15px;background:var(--stone-300);border-radius:12px;padding:2px;display:block}
-.sp-switch::before{content:"";display:block;width:11px;height:11px;border-radius:50%;background:white}
-[aria-pressed=true]>.sp-switch{background:var(--burnt)}
-[aria-pressed=true]>.sp-switch::before{margin-left:auto}
-.sp-tabs{gap:22px}
-.sp-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 2px 11px;background:transparent;font-size:13px;color:var(--muted);min-height:41px}
-.sp-tabs button[aria-current=page]{color:var(--sienna-dark);border-bottom-color:var(--burnt)}
-.sp-count{background:var(--cream);border:1px solid var(--cream-border);border-radius:999px;padding:0 6px;font-size:10.5px;color:var(--sienna-dark);font-weight:700}
-.sp-main{padding-block:24px 36px;flex:1}
-.sp-page-heading{margin-bottom:14px}
-.sp-page-heading p,.sp-muted{color:var(--muted);font-size:13px}
-.sp-page-heading p{margin-top:8px}
-.sp-privacy,.sp-status{display:flex;align-items:center;gap:8px;color:var(--stone-700);font-size:12.5px;line-height:1.5}
-.sp-privacy svg{color:var(--sienna)}
-.sp-privacy{margin-bottom:14px}
-.sp-privacy svg,.sp-status svg{width:16px;height:16px;flex-shrink:0}
-.sp-status{border:1px solid var(--cream-border);background:var(--cream);color:var(--sienna-dark);border-radius:8px;padding:8px 12px;margin-bottom:15px}
-.sp-panel{background:white;border:1px solid var(--line);border-radius:12px}
-.sp-matcher{padding:0;overflow:hidden;box-shadow:0 2px 8px rgba(160,82,45,.06)}
-.sp-matcher-head{justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;background:var(--sienna);color:white;border-bottom:1px solid var(--sienna-dark)}
-.sp-kicker{display:inline-block;margin-bottom:4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sandy)}
-.sp-matcher-head h2{font-size:20px;color:white}
-.sp-matcher-head .sp-muted{margin-top:4px;color:var(--cream)}
-.sp-voice{max-width:52%}
-.sp-voice-buttons{justify-content:flex-end;flex-wrap:wrap;gap:6px}
-.sp-app button.sp-small{font-size:12px;font-weight:600;min-height:32px;padding:5px 10px}
-.sp-matcher-head button.sp-small{background:rgba(28,25,23,.22);border-color:rgba(245,245,220,.4);color:var(--cream)}
-.sp-matcher-head button.sp-small:hover{background:var(--sienna-dark);border-color:var(--sandy);color:white}
-.sp-app .sp-matcher-head button.sp-voice-main{background:var(--sandy);border-color:var(--sandy);color:var(--stone-900);font-weight:700}
-.sp-app .sp-matcher-head button.sp-voice-main:hover{background:var(--sandy-hover);border-color:var(--sandy-hover)}
-.sp-voice-note{margin-top:6px;font-size:12px;color:var(--cream);line-height:1.5}
-.sp-transcript{animation:sp-appear .22s ease-out}
-@keyframes sp-appear{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
-.sp-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:18px 22px;background:var(--cream)}
-.sp-fields label,.sp-label{font-size:12px;font-weight:650;display:block;color:var(--stone-700)}
-.sp-fields select,.sp-app textarea{background:white;border:1px solid var(--stone-300);border-radius:8px;padding:8px 10px;width:100%;color:var(--ink)}
-.sp-fields select{display:inline-block;margin-top:5px;font-size:14px;font-weight:500;min-height:40px;padding-right:30px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
-.sp-fields select::picker-icon{display:none}
-.sp-filter-foot{justify-content:space-between;gap:12px;padding:12px 22px;font-size:12.5px;flex-wrap:wrap;background:white;border-top:1px solid var(--line)}
-.sp-check{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}
-.sp-check input{width:16px;height:16px;flex-shrink:0;accent-color:var(--burnt);margin:0}
-.sp-app button.sp-text,.sp-app button.sp-guide-link{border-color:transparent;background:transparent;padding:5px 0;font-size:12.5px;color:var(--muted)}
-.sp-app button.sp-text:hover,.sp-app button.sp-guide-link:hover{text-decoration:underline;color:var(--sienna)}
-.sp-feed{margin-top:26px;scroll-margin-top:135px}
-.sp-feed-head,.sp-card-meta,.sp-card-actions{justify-content:space-between;gap:10px}
-.sp-total{font-size:12.5px;color:var(--sienna-dark);font-weight:700;font-variant-numeric:tabular-nums}
-.sp-dir-filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin:12px 0 16px;padding:12px 14px;background:white;border:1px solid var(--line);border-radius:10px}
-.sp-filter-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.sp-filter-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
-.sp-pills,.sp-samples{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sp-pills{margin:0}
-.sp-pills button{border-radius:999px;font-size:12px;padding:5px 12px;min-height:31px;background:var(--canvas);border-color:var(--line);color:var(--stone-700)}
-.sp-pills button:hover{border-color:var(--sienna);color:var(--sienna-dark)}
-.sp-pills button[aria-pressed=true]{background:var(--sienna);border-color:var(--sienna);color:white}
-.sp-source-seg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;padding:3px;background:var(--canvas);border:1px solid var(--line);border-radius:9px}
-.sp-source-seg button.sp-source-pill{border:1px solid transparent;border-radius:6px;font-size:12px;padding:4px 10px;min-height:28px;background:transparent;color:var(--muted)}
-.sp-source-seg button.sp-source-pill:hover{color:var(--ink)}
-.sp-source-seg button.sp-source-pill[aria-pressed=true]{background:var(--cream);border-color:var(--cream-border);color:var(--sienna-dark);font-weight:700}
-.sp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.sp-card{display:flex;flex-direction:column;padding:17px 19px 0;min-width:0;box-shadow:0 1px 2px rgba(28,25,23,.04);transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms cubic-bezier(.2,.8,.2,1),border-color 180ms ease}
-.sp-panel.sp-card:hover{border-color:var(--sandy);box-shadow:0 6px 18px rgba(160,82,45,.08);transform:translateY(-2px)}
-.sp-card-meta{flex-wrap:wrap;font-size:11px}
-.sp-category{display:inline-block;border-radius:4px;padding:2px 8px;font-weight:650;background:var(--burnt-soft);color:var(--burnt-deep);font-size:11px;border:1px solid #fbd5cd}
-.sp-internship{background:var(--cream);color:var(--sienna-dark);border-color:var(--cream-border)}.sp-fellowship{background:#fef3c7;color:#92400e;border-color:#fde68a}.sp-competition{background:#f5f5f4;color:var(--stone-700);border-color:var(--stone-200)}
-.sp-deadline,.sp-benefit,.sp-source span,.sp-guide-link,.sp-reasons b{display:inline-flex;align-items:center;gap:5px}
-.sp-deadline{color:var(--muted);font-variant-numeric:tabular-nums}
-.sp-deadline.sp-closing{color:var(--burnt-deep);font-weight:700}
-.sp-card h3,.sp-track h3{margin:10px 0 6px;color:var(--stone-900)}
-.sp-source{gap:4px 12px;flex-wrap:wrap;color:var(--muted);font-size:11.5px}
-.sp-source a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.sp-source a:hover{color:var(--sienna)}
-.sp-source a svg{display:inline;vertical-align:middle}
-.sp-source span{color:var(--success);font-weight:600}
-.sp-benefit{gap:8px;margin-top:13px;font-weight:600;font-size:13.5px;color:var(--stone-900)}
-.sp-benefit svg{color:var(--burnt);width:17px;height:17px;flex-shrink:0}
-.sp-fine{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:10px}
-.sp-card>.sp-fine{margin-bottom:12px}
-.sp-reasons{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:9px;font-size:11px}
-.sp-reasons span{font-weight:600;margin-right:3px;color:var(--stone-700)}
-.sp-reasons b{padding:2px 7px;background:var(--success-bg);border:1px solid #bbf7d0;border-radius:4px;color:var(--success);font-weight:600}
-.sp-highlight b{outline:1px solid var(--burnt)}
-.sp-card-actions{border-top:1px solid var(--line);padding:8px 0;min-height:44px}
-.sp-card>.sp-card-actions{margin-top:auto}
-.sp-app button.sp-guide-link{color:var(--sienna-dark);font-size:13px;font-weight:700}
-.sp-app button.sp-save{font-size:12px;padding:4px 9px}
-.sp-save[aria-pressed=true]{color:var(--sienna-dark);background:var(--cream);border-color:var(--cream-border)}
-.sp-footer{background:var(--sienna);border-top:1px solid var(--sienna-dark);padding:18px 0;color:var(--cream);font-size:12px}
-.sp-footer-gold{color:var(--sandy);font-weight:700;margin-right:6px}
-.sp-empty{display:grid;justify-items:center;gap:10px;text-align:center;padding:30px 14px}.sp-empty>svg{color:var(--burnt)}
-.sp-notice-layout,.sp-track{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.sp-pad,.sp-track,.sp-result{padding:20px}
-.sp-samples{margin-block:10px}
-.sp-app textarea{resize:vertical;line-height:1.65;min-height:165px}
-.sp-result+.sp-result,.sp-track+.sp-track{margin-top:12px}
-.sp-result h3{font-size:16px;color:var(--sienna-dark)}
-.sp-result ul,.sp-dialog ul,.sp-dialog ol{margin:8px 0 0;padding-left:22px;list-style:disc}
-.sp-dialog ol{list-style:decimal}
-.sp-result li,.sp-dialog li{margin:5px 0;overflow-wrap:anywhere}
-.sp-progress{margin:8px 0 12px}.sp-progress>div{display:flex;justify-content:space-between;font-size:12px}
-.sp-progress b{color:var(--sienna-dark)}
-.sp-progress progress{display:block;width:100%;height:7px;margin-top:6px;border:none;border-radius:6px;overflow:hidden;appearance:none;background:var(--stone-200);color:var(--burnt)}
-.sp-progress progress::-webkit-progress-bar{background:var(--stone-200)}.sp-progress progress::-webkit-progress-value{background:var(--burnt)}.sp-progress progress::-moz-progress-bar{background:var(--burnt)}
-.sp-dialog{position:fixed;inset:0;max-width:calc(100% - 24px);width:620px;max-height:90vh;max-height:90dvh;margin:auto;padding:0;overflow:auto;color:var(--ink);background:white;border:1px solid var(--line);border-radius:13px;font:inherit}
-.sp-dialog::backdrop{background:rgba(28,25,23,.52)}
-.sp-dialog-top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 19px;background:white;border-bottom:1px solid var(--line);z-index:1}
-.sp-dialog-body{padding:18px 22px 24px}.sp-dialog-body h2{margin:7px 0;color:var(--stone-900)}.sp-dialog-body>.sp-muted{margin:8px 0}
-.sp-dialog-body section{border-top:1px solid var(--line);padding:14px 0}.sp-dialog-body section p{margin-top:6px}
-.sp-doc{padding:7px 0}.sp-app .sp-icon{padding:7px}
-@media(max-width:900px){.sp-top{align-items:flex-start;padding-block:12px;flex-wrap:wrap}.sp-matcher-head{flex-wrap:wrap}.sp-voice{max-width:100%}.sp-voice-buttons{justify-content:flex-start}.sp-feed{scroll-margin-top:188px}}
-@media(max-width:700px){.sp-wrap{width:calc(100% - 28px)}.sp-top{gap:9px}.sp-brand-symbol{width:34px;height:34px;border-radius:8px}.sp-brand-symbol svg{width:23px}.sp-brand strong{font-size:21px}.sp-brand small{font-size:10.5px}.sp-controls{gap:5px}.sp-controls button,.sp-app .sp-controls button.sp-lite-switch{font-size:11px}.sp-controls>.sp-primary{padding:5px 7px;min-height:31px}.sp-controls .sp-lite-switch{padding:5px}.sp-controls .sp-languages{padding:1px}.sp-controls .sp-languages>svg{display:none}.sp-tabs{gap:15px;flex-wrap:wrap}.sp-tabs button{font-size:12px;gap:4px}.sp-main{padding-block:18px}.sp-page-heading{margin-bottom:10px}.sp-grid,.sp-notice-layout,.sp-track{grid-template-columns:1fr}.sp-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}.sp-matcher-head{padding:14px;gap:10px}.sp-filter-foot{padding:10px 14px}.sp-voice-buttons{gap:4px}.sp-app .sp-voice button{font-size:10.5px;padding:5px 6px}.sp-feed{margin-top:18px;scroll-margin-top:205px}.sp-card{padding:14px 14px 0}.sp-total{font-size:11px}.sp-pills{gap:5px}.sp-pills button{padding:4px 8px;font-size:11px}.sp-feed-head{flex-wrap:wrap}.sp-track,.sp-pad,.sp-result{padding:15px}}
-@media(max-height:540px){.sp-header{position:static}.sp-feed{scroll-margin-top:10px}}
-.sp-lite,.sp-lite *,.sp-lite *::before,.sp-lite *::after{animation:none!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}
-.sp-lite{--ink:#000;--heading:#000;--muted:var(--stone-700);--green:#000;--line:var(--stone-600);background:white}
-.sp-lite .sp-wrap{max-width:850px}
-.sp-lite :is(.sp-grid,.sp-fields,.sp-notice-layout,.sp-track){display:grid;grid-template-columns:minmax(0,1fr)}
-.sp-lite .sp-matcher-head,.sp-lite .sp-footer{display:block;background:white;color:#000;border-color:var(--line)}
-.sp-lite .sp-matcher-head h2,.sp-lite .sp-matcher-head .sp-muted,.sp-lite .sp-kicker,.sp-lite .sp-footer-gold{color:#000}
-.sp-lite .sp-voice{max-width:none;margin-top:7px}.sp-lite .sp-voice-buttons{justify-content:flex-start}
-.sp-lite .sp-brand-symbol,.sp-lite .sp-controls svg,.sp-lite .sp-card svg,.sp-lite .sp-tabs svg{display:none}
-.sp-lite .sp-panel,.sp-lite .sp-dialog,.sp-lite .sp-dir-filters{border-radius:0;background:white}
-.sp-lite .sp-grid{gap:0;border-top:1px solid var(--line)}
-.sp-lite .sp-card,.sp-lite .sp-track,.sp-lite .sp-result{border:0;border-bottom:1px solid var(--line);padding:12px 0}
-.sp-lite .sp-fields{gap:6px;background:white}.sp-lite .sp-fields select{min-height:31px;padding:3px 7px}
-.sp-lite .sp-lite-row{display:block}.sp-lite-row>.sp-lite-reasons{font-weight:600;color:#000}.sp-lite .sp-card-actions{border:0}.sp-lite .sp-category,.sp-lite .sp-reasons b{background:white;color:#000;padding-left:0;border-color:transparent}.sp-lite .sp-card h3{margin-top:5px}.sp-lite .sp-benefit{margin-top:4px}
-@media(min-width:1000px) and (max-height:760px){
-.sp-top{min-height:64px}.sp-main{padding-top:19px}.sp-discover-heading{margin-bottom:6px}.sp-discover-heading h1{font-size:32px}
-.sp-matcher-head{padding:14px 20px}.sp-fields{padding:14px 20px}.sp-filter-foot{padding:10px 20px}.sp-feed{margin-top:20px}
-.sp-card{padding-top:13px}.sp-card>.sp-fine{margin:6px 0 8px}.sp-feed{scroll-margin-top:115px}
-}
-@media(max-width:700px){
-.sp-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.sp-top .sp-controls{display:contents}.sp-top .sp-controls>.sp-primary{grid-column:2;grid-row:1;max-width:130px;font-size:11px}
-.sp-top .sp-controls>.sp-languages{justify-self:start}.sp-top .sp-controls>.sp-lite-switch{justify-self:end}
-.sp-brand{gap:6px}.sp-brand small{font-size:10px;line-height:1.3}.sp-brand-symbol{flex-shrink:0}
-.sp-feed{scroll-margin-top:175px}
-}
-.sp-feed-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sp-sync-btn{font-size:12px;color:var(--sienna-dark);border-color:var(--cream-border);background:var(--cream);min-height:30px;padding:4px 10px}
-.sp-sync-btn:hover{border-color:var(--sienna)}
-.sp-live-bar{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--sienna-dark)}
-.sp-live-tag{color:var(--burnt-deep)!important;font-weight:600}
-.sp-spin{animation:sp-rotate 1s linear infinite}
-@keyframes sp-rotate{to{transform:rotate(360deg)}}
-.sp-account-controls{display:flex;align-items:center;gap:6px;min-width:0}
-.sp-app button.sp-account-pill{min-width:0;max-width:190px;min-height:33px;padding:5px 10px;border-radius:999px;background:var(--cream);border-color:var(--cream-border);color:var(--sienna-dark)}
-.sp-account-pill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sp-account-controls button{min-width:0}
-.sp-account-dialog{width:510px}
-.sp-account-dialog .sp-dialog-body{display:grid;gap:14px}
-.sp-account-dialog .sp-dialog-body>.sp-muted{margin:0}
-.sp-account-dialog .sp-dialog-top{gap:10px}
-.sp-account-demo{width:100%}
-.sp-account-form{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
-.sp-account-form h3{font-size:15px}
-.sp-profile-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
-.sp-profile-panel>h2{display:flex;align-items:center;gap:8px}
-.sp-profile-panel>h2>svg{width:20px;height:20px;flex-shrink:0;color:var(--burnt)}
-.sp-profile-panel>.sp-muted{margin-top:6px}
-.sp-profile-fields{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;margin:16px 0;background:transparent}
-.sp-profile-fields label,.sp-matcher-fields label{min-width:0}
-.sp-account-form input,.sp-profile-fields input{display:block;width:100%;min-width:0;min-height:38px;margin-top:5px;padding:8px 10px;border:1px solid var(--stone-300);border-radius:8px;background:white;color:var(--ink);font-size:14px;font-weight:450}
-.sp-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.sp-account-form .sp-profile-actions{margin-top:0}
-.sp-wallet-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
-.sp-wallet-list label{min-height:38px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.sp-wallet-badge{display:inline-block;margin-inline-start:7px;padding:1px 6px;border-radius:4px;background:var(--cream);border:1px solid var(--cream-border);color:var(--sienna-dark);font-size:11px;font-weight:650;vertical-align:middle}
-.sp-doc:has(input:disabled){cursor:default}
-.sp-lite :is(.sp-profile-layout,.sp-wallet-list){grid-template-columns:minmax(0,1fr)}
-.sp-lite :is(.sp-account-pill,.sp-wallet-badge){border-radius:0;background:white}
-.sp-lite .sp-profile-panel>h2>svg,.sp-lite .sp-account-demo>svg{display:none}
-@media(min-width:701px){
-  .sp-matcher-fields{grid-template-columns:repeat(5,minmax(0,1fr))}
-}
-@media(max-width:850px){
-  .sp-profile-layout{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:700px){
-  .sp-top .sp-controls>.sp-account-controls{grid-column:1/-1;justify-self:end}
-  .sp-top .sp-controls>.sp-languages,.sp-top .sp-controls>.sp-lite-switch{grid-row:2}
-  .sp-app button.sp-account-pill{max-width:165px;min-height:31px}
-  .sp-tabs{gap:0 10px}
-  .sp-tabs button>svg{display:none}
-  .sp-profile-fields{padding:0}
-  .sp-profile-actions>.sp-primary{max-width:100%}
-  .sp-wallet-list{grid-template-columns:minmax(0,1fr)}
-}
-.sp-summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.sp-stat-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 15px;background:white;border:1px solid var(--line);border-radius:10px;text-align:left}
-.sp-app button.sp-stat-btn{width:100%;justify-content:space-between;padding:11px 15px;border-radius:10px;font-weight:inherit;transition:border-color 160ms ease,background-color 160ms ease}
-.sp-app button.sp-stat-btn:hover{border-color:var(--sienna);background:var(--cream)}
-.sp-stat-label{font-size:12px;color:var(--muted);font-weight:600}
-.sp-stat-val{display:inline-flex;align-items:center;gap:4px;font-family:"Lexend",system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--sienna-dark);font-variant-numeric:tabular-nums}
-.sp-doc-pill{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:9px;padding:2px 8px;border-radius:999px;background:var(--cream);border:1px solid var(--cream-border);color:var(--sienna-dark);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.sp-dialog ol.sp-stepper{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
-.sp-stepper li{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;margin:0}
-.sp-stepper li:not(:last-child)::after{content:"";position:absolute;left:11px;top:26px;bottom:-10px;width:2px;background:var(--line)}
-.sp-step-num{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--canvas);border:1px solid var(--stone-300);color:var(--stone-700);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;z-index:1}
-.sp-stepper li:first-child .sp-step-num{background:var(--burnt);border-color:var(--burnt);color:white}
-.sp-lite .sp-summary-strip{grid-template-columns:minmax(0,1fr);gap:6px}
-.sp-lite .sp-stat-card,.sp-lite button.sp-stat-btn,.sp-lite .sp-doc-pill{border-radius:0;background:white}
-@media(max-width:700px){.sp-summary-strip{grid-template-columns:minmax(0,1fr);gap:8px}.sp-dir-filters{padding:10px}}
-@media(prefers-reduced-motion:reduce){.sp-app *, .sp-app *::before{animation:none!important;transition:none!important}}
-
-.sp-app:not(.sp-lite) .sp-main{background:var(--cream)}
-.sp-app:not(.sp-lite) :is(.sp-panel,.sp-stat-card,.sp-dir-filters,.sp-filter-foot){background:#fbf8f1;box-shadow:none;border-color:#ddd4c6;border-radius:10px}
-.sp-app:not(.sp-lite) .sp-feed{padding-top:18px;border-top:1px solid #ddd4c6}
-.sp-app fieldset{border:0;padding:8px 0}.sp-app fieldset button{margin:4px}
-`;
