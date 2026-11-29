@@ -1,44 +1,56 @@
-# SetuPath — Opportunity Access for Every Student (PS 06)
+# SetuPath
 
-**SetuPath** helps Indian students—especially first-generation and Tier-2/3 learners—discover verified scholarships, internships, fellowships, and competitions in **English, हिंदी, and मराठी**, understand complex circulars in plain language, and track document readiness without mandatory logins or Aadhaar uploads.
+SetuPath helps students in India find scholarships, internships, fellowships, and competitions, understand their requirements, and prepare to apply. It is designed with first-generation learners and students in smaller towns in mind, and supports English, Hindi, and Marathi.
 
-Built by **Nikhil Singh Rathore** for **Pune Hacks by Nerds Room**.
+Built by Nikhil Singh Rathore for Pune Hacks by Nerds Room, Problem Statement 6.
 
----
+## Why SetuPath
 
-## Key Features
+The accompanying Phase 1 research points to document and verification friction, confusing or fragmented information, language and digital-access barriers, and limited hands-on guidance as important obstacles. It recommends helping students understand near matches and prepare documents before they reach an application portal.
 
-- **30-Second Eligibility Matcher:** Filter by Education Level, Stream, State/Region, Annual Family Income, Gender, and First-Gen / Tier-2–3 focus with instant **"Why you qualify"** badges.
-- **Voice Quick-Fill (`EN / हिंदी / मराठी`):** Uses the browser Web Speech API (with built-in Marathi & Hindi demo voice chips) to auto-fill eligibility filters from natural speech.
-- **Verified + Live Real-World Opportunities:**
-  - `public/opportunities.json`: 13 verified Indian portals (HDFC Parivartan ECSS, MahaDBT 2.0, AICTE Pragati, NSP PM-USP CSSS, ONGC Merit, Reliance Foundation, Tata Capital Pankh, PMIS, AICTE Internship, Internshala, IIT Madras SFP, IASc Fellowship, Smart India Hackathon).
-  - `/api/live` (`api/live.js` + `lib/liveFeed.js`): Live serverless aggregator pulling open scholarships, internships, competitions, and hackathons from **Unstop, Devfolio, and Devpost**.
-- **Plain-Language Guide & Stepper:** Breaks each opportunity into *"Am I eligible?"*, *"What do I get?"*, interactive document checklist synced with your **Master Document Readiness Wallet**, and a numbered 3-step application timeline.
-- **Simplify Notice:** Paste any scholarship or college circular to extract eligibility rules, required documents, deadlines, and common pitfalls (e.g., Aadhaar/NPCI seeding, 75% attendance) in real time.
-- **2G Lite Mode & Privacy-First:** Zero mandatory login, zero PII/Aadhaar uploads (`localStorage` only), and a **Lite Mode (2G)** toggle that flattens the UI and pauses background API calls to save mobile data.
+The research is directional. It combines secondary sources and synthesized personas, and does not include original student interviews or hands-on testing of competitor products. Its findings should be treated as hypotheses to validate with students.
 
----
+## What the app includes
 
-## Tech Stack
+- **Opportunity discovery:** Filter by education level, stream, state or union territory, family-income band, and first-generation focus.
+- **Eligibility explanations:** See which selected criteria match an opportunity. Near matches show opportunities that differ on one profile filter and explain that requirement.
+- **Opportunity guides:** Review eligibility, benefits, application steps, and a document checklist for each listing.
+- **Document readiness prompts:** Track documents in a local wallet and use a self-check to compare names, dates of birth, and certificate dates before applying. This is a reminder checklist, not document authentication.
+- **Notice simplifier:** Paste notice text to identify eligibility details, document names, dates, and common application cautions.
+- **Live listings:** Refresh feeds from Unstop, Devfolio, Devpost, Greenhouse employer boards, and Lever employer boards. Employer feeds are limited to configured public boards. Availability and eligibility can change, so follow each source link to confirm details before applying.
+- **Privacy and access:** No required account or document uploads. Profile and checklist data are stored in browser local storage. Lite Mode reduces visual effects and background data use.
+- **Voice quick-fill:** Use browser speech recognition where supported, or the sample voice prompts.
 
-- **Frontend:** React 19, Vite 6, Tailwind CSS v4, Lucide Icons
-- **Serverless / Live Sync:** Vercel Serverless Function (`api/live.js`) + Vite dev middleware (`vite.config.js`)
-- **Browser APIs:** Web Speech API (`SpeechRecognition`), `localStorage`
-- **Design System:** `design-system/setupath/MASTER.md` (`Lexend` + `Source Sans 3` + `Noto Sans Devanagari`, Burnt Sienna palette)
+The site currently lists all 28 states and 8 union territories in its region selectors. A region selector does not imply that every listed opportunity is available in every region. Listings are filtered using the location information returned by their source.
 
----
+## Responsible use
 
-## Run Locally
+- A match means the profile fits the rules represented in the listing. It does not guarantee selection or payment.
+- Always confirm current eligibility, deadlines, fees, required documents, and application status on the official opportunity page.
+- Live feeds can fail or return incomplete information. The directory also includes a curated catalogue, whose cycle dates may become stale.
+- The document self-check relies on information the student enters. It does not inspect uploaded documents or verify identity.
+- The app does not resolve institutional verification delays, scholarship disbursement failures, or other administrative barriers described in the research.
+
+## Research-informed next steps
+
+The report recommends deeper document readiness support, including certificate validity and lead-time guidance, scam and fee-request reporting, realistic payout and fit information, and anonymized cohort insights for institutions. These are research recommendations, not features currently provided by the app. They need reliable sources and student feedback before being presented as definitive guidance.
+
+## Technology
+
+- React 19 and Vite 6
+- Tailwind CSS v4 and Lucide icons
+- Vercel serverless endpoint at `/api/live` and a Vite development middleware
+- Browser Web Speech API and local storage
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/`.
+Open http://localhost:5173/.
 
-## Deploy to Vercel
+## Deploy
 
-1. Push this folder to GitHub.
-2. Import the repository in **Vercel** (`Framework Preset: Vite`).
-3. Click **Deploy** — both the React frontend and `/api/live` serverless endpoint deploy automatically.
+Import this repository into Vercel using the Vite framework preset. The frontend and `/api/live` endpoint are included in the project.
