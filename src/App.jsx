@@ -485,8 +485,23 @@ function FirstGenField({checked,update}) {
   const lang=useContext(Language);
   return <label className="sp-check"><input type="checkbox" checked={checked} onChange={e=>update({firstGen:e.target.checked})}/>{firstGenLabel[lang]}</label>;
 }
-function Matcher({profile,update,reset,applyVoice,gender,changeGender,voiceGender,lite,revision}) {
+function Matcher({profile:applied,gender:appliedGender,onApply,reset,lite,revision}) {
   const lang=useContext(Language), t=useText();
+  const [profile,setDraft]=useState(applied);
+  const [gender,setGender]=useState(appliedGender);
+  const [voiceGender,setVoiceGender]=useState("");
+  const update=patch=>setDraft(previous=>({...previous,...patch}));
+  function changeGender(value) {
+    setGender(value);
+    setVoiceGender("");
+  }
+  function applyVoice({fields,gender:spokenGender},replace) {
+    setDraft(previous=>({...(replace?defaults:previous),...fields}));
+    if (replace || spokenGender) {
+      setGender(spokenGender || "");
+      setVoiceGender(spokenGender || "");
+    }
+  }
   return <section className="sp-panel sp-matcher">
     <div className="sp-matcher-head">
       <div><span className="sp-kicker">{t("30-Second Matcher","30 सेकंड पात्रता","३० सेकंद पात्रता")}</span>
@@ -502,6 +517,7 @@ function Matcher({profile,update,reset,applyVoice,gender,changeGender,voiceGende
       <FirstGenField checked={profile.firstGen} update={update}/>
       {gender && voiceGender===gender && <span>{t("Voice selection","आवाज़ से चुना गया","आवाजावरून निवडले")} · {genders[gender][lang]}</span>}
       <button className="sp-text" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button>
+      <button className="sp-primary" onClick={()=>onApply(profile,gender)}>{t("Apply filters","फ़िल्टर लागू करें","निवड लागू करा")}</button>
     </div>
   </section>;
 }
@@ -735,7 +751,7 @@ function Workspace({book,change,temporary}) {
   const {lang,lite,profile,profileMeta,auth,readyDocs,tracked}=book, t=useText();
   const {gender}=profileMeta;
   const [tab,setTab]=useState("discover"), [cat,setCat]=useState(all), [sourceMode,setSourceMode]=useState("all"), [guide,setGuide]=useState(null);
-  const [notice,setNotice]=useState(notices[0]), [voiceGender,setVoiceGender]=useState("");
+  const [notice,setNotice]=useState(notices[0]);
   const [accountOpen,setAccountOpen]=useState(false);
   const [revision,setRevision]=useState(0), [highlight,setHighlight]=useState(false);
   const [verifiedFeed,setVerifiedFeed]=useState(fallbackCatalog);
@@ -782,11 +798,10 @@ function Workspace({book,change,temporary}) {
   });
   function changeGender(next) {
     setMeta({gender:next});
-    setVoiceGender("");
   }
   function navigate(next) {setTab(next); window.scrollTo({top:0,behavior:"instant"});}
   function resetDiscovery() {
-    setVoiceGender(""); setCat(all); setSourceMode("all"); setRevision(r=>r+1);
+    setCat(all); setSourceMode("all"); setRevision(r=>r+1);
   }
   function reset() {
     change(b=>({...b,profile:defaults,profileMeta:{...b.profileMeta,gender:""}}));
@@ -882,11 +897,9 @@ function Workspace({book,change,temporary}) {
             <strong className="sp-stat-val">{items.length} <ChevronRight size={14} aria-hidden="true"/></strong>
           </button>
         </div>
-        <Matcher profile={profile} update={setProfile} reset={reset} gender={gender} changeGender={changeGender} voiceGender={voiceGender} revision={revision} lite={lite} applyVoice={({fields,gender:spokenGender},replace)=>{
-          change(b=>({...b,profile:{...(replace?defaults:b.profile),...fields},
-            profileMeta:replace||spokenGender?{...b.profileMeta,gender:spokenGender||""}:b.profileMeta}));
-          if(replace||spokenGender)setVoiceGender(spokenGender||"");
-          if(replace)setCat(all);
+        <Matcher key={JSON.stringify([profile,gender,revision])} profile={profile} gender={gender} reset={reset} revision={revision} lite={lite} onApply={(nextProfile,nextGender)=>{
+          change(b=>({...b,profile:nextProfile,profileMeta:{...b.profileMeta,gender:nextGender}}));
+          showMatches(true);
         }}/>
         <section className="sp-feed" ref={feed} aria-labelledby="sp-feed-title">
           <div className="sp-feed-head flex items-center justify-between"><h2 id="sp-feed-title" tabIndex={-1}>{t("Opportunity directory","अवसरों की सूची","संधींची यादी")}</h2>
