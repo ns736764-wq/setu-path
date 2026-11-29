@@ -1,3 +1,4 @@
+import checkDocuments from "./api/document-check.js";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,6 +8,7 @@ function setuPathLiveApiPlugin() {
   return {
     name: "setupath-live-api",
     configureServer(server) {
+      server.middlewares.use("/api/document-check",checkDocuments);
       server.middlewares.use("/api/live", async (req, res) => {
         if (req.method !== "GET") {
           res.statusCode = 405;

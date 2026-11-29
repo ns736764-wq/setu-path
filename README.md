@@ -54,3 +54,11 @@ Open http://localhost:5173/.
 ## Deploy
 
 Import this repository into Vercel using the Vite framework preset. The frontend and `/api/live` endpoint are included in the project.
+
+## Accounts and optional participation reports
+
+Guest profiles and checklists are stored in the browser. Signed-in students can explicitly save a backup to Supabase or load their saved profile. Signing out keeps the device copy. Reports are optional and can be withdrawn. Matches shown count unique listings displayed on the device. Application stages and underserved-area status are self-reported. Reports represent participating accounts only.
+
+Apply `supabase/migrations/001_profiles.sql` to your Supabase database. Enable email authentication and set the Site URL and redirect allowlist to the production site. Configure Vercel build variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` and redeploy. Use the public publishable key. Account data uses row-level security. Project owners can query the regional_participation view in SQL Editor for groups of at least five reports.
+
+POST /api/document-check checks document checklist IDs, a supplied expiry date and the student's readability confirmation. It does not receive document files or verify certificates with an issuer.
