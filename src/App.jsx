@@ -650,9 +650,14 @@ function Notice({value,onChange}) {
   return <>
     <div className="sp-page-heading"><h1>{t("Simplify Notice","सूचना आसान बनाएँ","सूचना सोपी करा")}</h1><p>{t("Paste a circular to find its rules, documents and dates as you type.","परिपत्र चिपकाएँ। उसके नियम, दस्तावेज़ और तारीखें तुरंत देखें।","परिपत्रक इथे पेस्ट करा. त्यातील अटी, कागदपत्रे व तारखा लगेच पाहा.")}</p></div>
     <div className="sp-notice-layout"><section className="sp-panel sp-pad"><label htmlFor="sp-notice" className="sp-label">{t("Original notice","मूल सूचना","मूळ सूचना")}</label>
-      <textarea id="sp-notice" rows={12} value={value} onChange={e=>onChange(e.target.value)}/>
+      <div className="sp-samples">
+        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>onChange(notices[0])}>{t("Sample 1: UG Scholarship","नमूना 1: स्नातक छात्रवृत्ति","नमुना १: पदवी शिष्यवृत्ती")}</button>
+        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>onChange(notices[1])}>{t("Sample 2: Maharashtra CAP","नमूना 2: महाराष्ट्र CAP","नमुना २: महाराष्ट्र CAP")}</button>
+        {value && <button type="button" className="sp-btn sp-btn-ghost sp-small" onClick={()=>onChange("")}>{t("Clear","साफ करें","साफ करा")}</button>}
+      </div>
+      <textarea id="sp-notice" rows={12} value={value} onChange={e=>onChange(e.target.value)} placeholder={t("Paste official circular text here...","यहाँ आधिकारिक सूचना चिपकाएँ...","इथे अधिकृत सूचना पेस्ट करा...")}/>
       <p className="sp-fine">{t("Paste only the notice text. This text stays in this tab.","केवल सूचना का पाठ चिपकाएँ। यह पाठ इसी टैब में रहता है।","फक्त सूचनेचा मजकूर पेस्ट करा. हा मजकूर याच टॅबमध्ये राहतो.")}</p></section>
-      <div>{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" key={i}><h3>{headings[i]}</h3><ul>{items.map(s=><li key={s}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Paste a notice to begin.","शुरू करने के लिए सूचना चिपकाएँ या कोई नमूना चुनें।","सुरुवात करण्यासाठी मजकूर पेस्ट करा किंवा नमुना निवडा.")}</p>}</div>
+      <div>{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" key={i}><h3>{headings[i]}</h3><ul>{items.map(s=><li key={s}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad sp-muted">{t("Paste a notice or try a sample to see eligibility rules, required documents, and key dates.","पात्रता नियम, आवश्यक दस्तावेज़ और मुख्य तारीखें देखने के लिए सूचना चिपकाएँ या नमूना चुनें।","पात्रतेचे नियम, आवश्यक कागदपत्रे आणि महत्त्वाच्या तारखा पाहण्यासाठी मजकूर पेस्ट करा किंवा नमुना निवडा.")}</p>}</div>
     </div>
   </>;
 }
@@ -662,9 +667,9 @@ function Tracker({updateStage,items,tracked,readyDocs,open,remove,browse}) {
     <p>{t("Saved opportunities and guides you’ve started, nearest deadline first.","सहेजे गए अवसर और शुरू की गई सूचियाँ, सबसे पास की तारीख पहले।","जतन केलेल्या संधी व सुरू केलेल्या याद्या, सर्वांत जवळची तारीख आधी.")}</p></div>
     {items.length ? <div className="sp-track-list">{[true,false].map(known=>{
       const group=items.filter(o=>Boolean(o.isLive && o.deadlineDate && dayCount(o.deadlineDate)>=0)===known);
-      return group.length>0 && <section key={String(known)}><h2>{known?"Upcoming deadlines":"Confirm deadline with provider"}</h2>{group.map(o=><article className="sp-panel sp-track" key={o.id}>
-      <div><div className="sp-card-meta">{!o.archived&&<Category o={o}/>}<Deadline o={o}/></div><h3>{o.name[lang]}</h3><span className="sp-muted">{dateLabel(o,lang)}</span></div>
-      <div><label>Application progress (optional) <select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">Unreported</option><option value="applied">Application submitted</option><option value="interview">Interview</option><option value="selected">Selected</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?"Listing unavailable":t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button className="sp-text" onClick={()=>remove(o.id)}>{t("Remove","हटाएँ","काढा")}</button></div></div>
+      return group.length>0 && <section className="sp-track-group" key={String(known)}><h2 className="sp-track-group-title">{known?t("Upcoming deadlines","आगामी अंतिम तिथियाँ","येणाऱ्या अंतिम तारखा"):t("Confirm deadline with provider","स्रोत पर अंतिम तिथि जाँचें","स्रोतावर अंतिम तारीख तपासा")}</h2>{group.map(o=><article className="sp-panel sp-track" key={o.id}>
+      <div className="sp-track-info"><div className="sp-card-meta">{!o.archived&&<Category o={o}/>}<Deadline o={o}/></div><h3>{o.name[lang]}</h3><span className="sp-muted">{dateLabel(o,lang)}</span></div>
+      <div className="sp-track-controls"><label className="sp-field-label">{t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}<select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">{t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")}</option><option value="applied">{t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")}</option><option value="interview">{t("Interview","साक्षात्कार","मुलाखत")}</option><option value="selected">{t("Selected","चयनित","निवड झाली")}</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button className="sp-text" onClick={()=>remove(o.id)}>{t("Remove","हटाएँ","काढा")}</button></div></div>
     </article>)}</section>})}</div> : <div className="sp-panel sp-empty"><Bookmark/><h2>{t("Start your first checklist","अपनी पहली सूची शुरू करें","तुमची पहिली यादी सुरू करा")}</h2><p>{t("Save an opportunity or mark a document ready in its guide.","कोई अवसर सहेजें या उसकी मार्गदर्शिका में एक दस्तावेज़ तैयार चिह्नित करें।","एखादी संधी जतन करा किंवा तिच्या मार्गदर्शकात तयार कागदपत्रावर खूण करा.")}</p><button className="sp-primary" onClick={browse}>{t("Browse Eligible Opportunities","पात्र अवसर देखें","पात्र संधी पाहा")}<ChevronRight/></button></div>}
   </>;
 }
@@ -915,21 +920,34 @@ function Workspace({book,change,temporary}) {
       {lite&&<p className="sp-status" role="status"><Zap/>{t("Low-Bandwidth View Active — live external API auto-sync paused to save data","कम बैंडविड्थ दृश्य चालू — डेटा बचाने के लिए लाइव फ़ीड रुका है","कमी बँडविड्थ दृश्य सुरू — डेटा वाचवण्यासाठी थेट सिंक थांबवले आहे")}</p>}
       {temporary&&<p className="sp-status" role="status"><AlertTriangle/>{t("Browser storage is unavailable. Changes last until this tab closes.","ब्राउज़र में सहेजना उपलब्ध नहीं है। बदलाव इस टैब के बंद होने तक रहेंगे।","ब्राउझरमध्ये जतन करता येत नाही. बदल हा टॅब बंद करेपर्यंत राहतील.")}</p>}
       {tab==="discover"&&<>
-        <div className="sp-page-heading sp-discover-heading"><h1>{t("Discover opportunities","अपने लिए अवसर खोजें","तुमच्यासाठी संधी शोधा")}</h1></div>
-        <p className="sp-privacy"><ShieldCheck/>{t("Privacy-first: No login or Aadhaar required. Save locally or back up to your account.","गोपनीयता पहले: लॉगिन या आधार की ज़रूरत नहीं। अपनी सूची डिवाइस या खाते में सहेजें।","गोपनीयतेला प्राधान्य: लॉगिन किंवा आधार आवश्यक नाही. तुमची निवड व याद्या तुमच्या डिव्हाइसवरच राहतात.")}</p>
-        <div className="sp-summary-strip" role="region" aria-label={t("Progress overview","प्रगति सारांश","प्रगतीचा गोषवारा")}>
-          <div className="sp-stat-card">
-            <span className="sp-stat-label">{t("Eligible Matches","पात्र अवसर","पात्र संधी")}</span>
-            <strong className="sp-stat-val">{eligible.length}</strong>
+        <div className="sp-discover-hero">
+          <div className="sp-page-heading sp-discover-heading">
+            <h1>{t("Discover opportunities","अपने लिए अवसर खोजें","तुमच्यासाठी संधी शोधा")}</h1>
+            <p className="sp-privacy"><ShieldCheck/>{t("Privacy-first: No login or Aadhaar required. Save locally or back up to your account.","गोपनीयता पहले: लॉगिन या आधार की ज़रूरत नहीं। अपनी सूची डिवाइस या खाते में सहेजें।","गोपनीयतेला प्राधान्य: लॉगिन किंवा आधार आवश्यक नाही. तुमची निवड व याद्या तुमच्या डिव्हाइसवरच राहतात.")}</p>
           </div>
-          <button className="sp-stat-card sp-stat-btn" onClick={()=>navigate("profile")}>
-            <span className="sp-stat-label">{t("Document Wallet","दस्तावेज़ वॉलेट","कागदपत्र वॉलेट")}</span>
-            <strong className="sp-stat-val">{readyDocs.length}/{coreDocs.length} <ChevronRight size={14} aria-hidden="true"/></strong>
-          </button>
-          <button className="sp-stat-card sp-stat-btn" onClick={()=>navigate("tracker")}>
-            <span className="sp-stat-label">{t("Saved Checklists","सहेजी गई सूचियाँ","जतन केलेल्या याद्या")}</span>
-            <strong className="sp-stat-val">{items.length} <ChevronRight size={14} aria-hidden="true"/></strong>
-          </button>
+          <div className="sp-summary-strip" role="region" aria-label={t("Progress overview","प्रगति सारांश","प्रगतीचा गोषवारा")}>
+            <div className="sp-stat-card">
+              <div>
+                <span className="sp-stat-label">{t("Eligible Matches","पात्र अवसर","पात्र संधी")}</span>
+                <strong className="sp-stat-val">{eligible.length}</strong>
+              </div>
+              <Sparkles size={18} className="sp-stat-icon" aria-hidden="true"/>
+            </div>
+            <button className="sp-stat-card sp-stat-btn" onClick={()=>navigate("profile")}>
+              <div>
+                <span className="sp-stat-label">{t("Document Wallet","दस्तावेज़ वॉलेट","कागदपत्र वॉलेट")}</span>
+                <strong className="sp-stat-val">{readyDocs.length}/{coreDocs.length}</strong>
+              </div>
+              <FolderCheck size={18} className="sp-stat-icon" aria-hidden="true"/>
+            </button>
+            <button className="sp-stat-card sp-stat-btn" onClick={()=>navigate("tracker")}>
+              <div>
+                <span className="sp-stat-label">{t("Saved Checklists","सहेजी गई सूचियाँ","जतन केलेल्या याद्या")}</span>
+                <strong className="sp-stat-val">{items.length}</strong>
+              </div>
+              <BookmarkCheck size={18} className="sp-stat-icon" aria-hidden="true"/>
+            </button>
+          </div>
         </div>
         <Matcher key={JSON.stringify([profile,gender,revision])} profile={profile} gender={gender} reset={reset} revision={revision} lite={lite} onApply={(nextProfile,nextGender)=>{
           change(b=>({...b,profile:nextProfile,profileMeta:{...b.profileMeta,gender:nextGender}}));
