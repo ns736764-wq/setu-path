@@ -1,6 +1,7 @@
 import {extra} from "./translations";
 import {AuthModal, Cloud, useAccount} from "./Cloud";
 import {styles} from "./styles";
+import Landing from "./Landing";
 import {regions, namedRegions} from "../lib/regions.js";
 import {readNoticeFile} from "./noticeFile.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -1098,10 +1099,19 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
     </div>
   </>;
 }
+function currentView() {
+  const view = new URLSearchParams(window.location.search).get("view");
+  return ["discover","notice","tracker","profile"].includes(view) ? view : "home";
+}
 function Workspace({book,change,temporary}) {
   const {lang,lite,profile,profileMeta,readyDocs,tracked}=book, t=useText();
   const {gender}=profileMeta;
-  const [tab,setTab]=useState("discover"), [cat,setCat]=useState(all), [sourceMode,setSourceMode]=useState("all"), [guide,setGuide]=useState(null);
+  const [tab,setTab]=useState(currentView), [cat,setCat]=useState(all), [sourceMode,setSourceMode]=useState("all"), [guide,setGuide]=useState(null);
+  useEffect(()=>{
+    const restore=()=>{setGuide(null);setTab(currentView());};
+    window.addEventListener("popstate",restore);
+    return ()=>window.removeEventListener("popstate",restore);
+  },[]);
   const [notice,setNotice]=useState("");
   const auth=useAccount();
   const {user}=auth;
@@ -1141,8 +1151,8 @@ function Workspace({book,change,temporary}) {
     }
   }
   useEffect(()=>{
-    if(!lite&&liveState.status==="idle") syncLiveFeed();
-  },[lite]);
+    if(tab!=="home"&&!lite&&liveState.status==="idle") syncLiveFeed();
+  },[lite,tab]);
   useEffect(()=>()=>{clearTimeout(demoTimer.current); clearTimeout(syncTimer.current); cancelAnimationFrame(scrollFrame.current);},[]);
   useEffect(()=>{
     if(!user?.id){hydratedUserId.current=null; setSyncState("idle"); return;}
@@ -1222,6 +1232,12 @@ function Workspace({book,change,temporary}) {
     setMeta({gender:next});
   }
   function navigate(next) {
+    if(currentView()!==next) {
+      const url=new URL(window.location.href);
+      url.searchParams.set("view",next);
+      url.hash="";
+      window.history.pushState(null,"",url);
+    }
     setTab(next);
     window.scrollTo({top:0,behavior:lite?"instant":"smooth"});
   }
@@ -1233,7 +1249,7 @@ function Workspace({book,change,temporary}) {
     resetDiscovery(); setHighlight(false);
   }
   function showMatches(focusResults=false) {
-    setTab("discover");
+    navigate("discover");
     setHighlight(true);
     clearTimeout(demoTimer.current);
     demoTimer.current=setTimeout(()=>setHighlight(false),1400);
@@ -1270,13 +1286,15 @@ function Workspace({book,change,temporary}) {
     ["profile",User,profileTitle[lang]],
   ];
   const categoryNames={All:labels.All[lang],Scholarship:t("Scholarships","छात्रवृत्तियाँ","शिष्यवृत्त्या"),Internship:cats.Internship[lang]+(lang==="en"?"s":""),Fellowship:t("Fellowships","अध्येतावृत्तियाँ","संशोधनवृत्त्या"),Competition:t("Competitions","प्रतियोगिताएँ","स्पर्धा")};
+  if(tab==="home") return <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields}
+    apply={patch=>{setProfile(patch);setCat(all);setSourceMode("all");showMatches(true);}}/>;
   return <div className={"sp-app "+(lite?"sp-lite":"")} lang={lang}>
     <style>{styles}</style>
     <a href="#sp-main" className="sp-skip-link">{t("Skip to main content","मुख्य सामग्री पर जाएँ","मुख्य मजकुरावर जा")}</a>
     <header className="sp-header" ref={header}><div className="sp-wrap sp-top">
-      <div className="sp-brand flex items-center"><span className="sp-brand-symbol"><GraduationCap size={27} strokeWidth={1.8}/></span><div>
+      <a href="./" className="sp-brand flex items-center"><span className="sp-brand-symbol"><GraduationCap size={27} strokeWidth={1.8}/></span><div>
         <strong>Setu<span>Path</span></strong><small>{t("Verified Opportunities & Plain-Language Guide","सत्यापित अवसर और सरल भाषा में मार्गदर्शन","पडताळलेल्या संधी व सोप्या भाषेत मार्गदर्शन")}</small>
-      </div></div>
+      </div></a>
       <div className="sp-controls flex flex-wrap items-center"><LanguageSwitch lang={lang} change={setLang}/>
         <button className="sp-lite-switch" aria-pressed={lite} onClick={()=>change(b=>({...b,lite:!b.lite}))}><Zap/>{t("Lite Mode (2G)","हल्का मोड (2G)","हलका मोड (2G)")}<span className="sp-switch" aria-hidden="true"/></button>
         <div className="sp-account-controls">

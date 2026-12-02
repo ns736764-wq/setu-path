@@ -1,0 +1,41 @@
+import React, {useState} from "react";
+import {BookmarkCheck, Compass, FileText, Globe, GraduationCap, SlidersHorizontal} from "lucide-react";
+import {landingCopy} from "./landingCopy";
+import "./landing.css";
+
+export default function Landing({lang, languages, setLang, profile, Fields, apply}) {
+  const c = landingCopy(lang);
+  const [draft, setDraft] = useState({});
+  const features = [
+    [Compass, c.find, c.filters, c.explore, "discover"],
+    [FileText, c.understand, c.files, c.notice, "notice"],
+    [BookmarkCheck, c.prepare, c.save, c.checklist, "tracker"],
+  ];
+  return <div className="landing" lang={lang}>
+    <header className="lp-bar"><div className="lp-width lp-nav">
+      <a href="./" className="lp-brand"><GraduationCap aria-hidden="true"/>Setu<span>Path</span></a>
+      <nav aria-label="SetuPath"><a href="?view=discover">{c.explore}</a><a href="?view=notice">{c.notice}</a><a href="?view=tracker">{c.checklist}</a></nav>
+      <label className="lp-lang"><Globe size={17} aria-hidden="true"/><select aria-label="Language / भाषा" value={lang} onChange={e=>setLang(e.target.value)}>
+        {Object.entries(languages).map(([key,name])=><option key={key} value={key} lang={key}>{name}</option>)}
+      </select></label>
+    </div></header>
+    <main className="lp-width">
+      <section className="lp-hero" aria-labelledby="lp-title">
+        <div><h1 id="lp-title">{c.headline}</h1><p>{c.intro}</p>
+          <div className="lp-actions"><a className="lp-primary" href="?view=discover">{c.opportunities}</a><a className="lp-secondary" href="?view=notice">{c.simplify}</a></div>
+        </div>
+        <div className="lp-mount"><form className="lp-matcher" onSubmit={e=>{e.preventDefault();apply(draft);}}>
+          <h2><SlidersHorizontal aria-hidden="true"/>{c.matcher}</h2>
+          <div className="lp-fields"><Fields profile={{...profile,...draft}} update={patch=>setDraft(previous=>({...previous,...patch}))}/></div>
+          <button type="submit" className="lp-match">{c.match}</button>
+        </form></div>
+      </section>
+      <section className="lp-help" aria-labelledby="lp-help-title"><h2 id="lp-help-title">{c.help}</h2>
+        <div className="lp-features">{features.map(([Icon,title,body,action,view])=><article key={view}>
+          <Icon aria-hidden="true"/><h3>{title}</h3><p>{body}</p><a href={"?view="+view}>{action}</a>
+        </article>)}</div>
+      </section>
+      <section className="lp-close"><h2>{c.next}</h2><a className="lp-primary" href="?view=discover">{c.opportunities}</a></section>
+    </main>
+  </div>;
+}
