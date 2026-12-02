@@ -2,7 +2,7 @@ import {extra} from "./translations";
 import {AuthModal, Cloud, useAccount} from "./Cloud";
 import {styles} from "./styles";
 import {regions, namedRegions} from "../lib/regions.js";
-import {noticeFileAccept, readNoticeFile} from "./noticeFile.js";
+import {readNoticeFile} from "./noticeFile.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   Search, Mic, MicOff, Clock, ExternalLink, FileText, ShieldCheck,
@@ -673,6 +673,8 @@ function DocumentReview({opportunity,ready}) {
 function Notice({value,onChange}) {
   const lang=useContext(Language),t=useText();
   const [upload, setUpload] = useState(null);
+  const pdfInput = useRef(null);
+  const textInput = useRef(null);
   const pendingFile = useRef(null);
   useEffect(() => () => { pendingFile.current = null; }, []);
 
@@ -720,8 +722,16 @@ function Notice({value,onChange}) {
     <div className="sp-page-heading"><h1>{t("Simplify Notice","सूचना आसान बनाएँ","सूचना सोपी करा")}</h1><p>{t("Upload a document or paste a notice to find its rules, documents and dates.","नियम, दस्तावेज़ और तारीखें जानने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","अटी, कागदपत्रे आणि तारखा शोधण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p></div>
     <div className="sp-notice-layout"><section className="sp-panel sp-pad">
       <div className="sp-notice-upload">
-        <label htmlFor="sp-notice-file" className="sp-label">{t("Upload a document","दस्तावेज़ अपलोड करें","कागदपत्र अपलोड करा")}</label>
-        <input id="sp-notice-file" type="file" accept={noticeFileAccept} aria-describedby="sp-notice-file-help" onChange={importNotice}/>
+        <div className="sp-notice-upload-actions">
+          <button type="button" className="sp-primary" aria-describedby="sp-notice-file-help" onClick={()=>pdfInput.current.click()}>
+            <FileText aria-hidden="true"/>{t("Upload PDF","PDF अपलोड करें","PDF अपलोड करा")}
+          </button>
+          <button type="button" className="sp-small" aria-describedby="sp-notice-file-help" onClick={()=>textInput.current.click()}>
+            {t("Upload TXT","TXT अपलोड करें","TXT अपलोड करा")}
+          </button>
+        </div>
+        <input ref={pdfInput} type="file" accept=".pdf,application/pdf" hidden onChange={importNotice}/>
+        <input ref={textInput} type="file" accept=".txt,text/plain" hidden onChange={importNotice}/>
         <p id="sp-notice-file-help" className="sp-fine">{t("Text-based PDF or TXT, up to 10 MB. PDFs can have up to 50 pages. Files are read in this browser.","पाठ वाला PDF या TXT, अधिकतम 10 MB। PDF में अधिकतम 50 पन्ने हो सकते हैं। फ़ाइलें इसी ब्राउज़र में पढ़ी जाती हैं।","मजकूर असलेला PDF किंवा TXT, कमाल 10 MB. PDF मध्ये कमाल 50 पाने असू शकतात. फाइल याच ब्राउझरमध्ये वाचली जाते.")}</p>
         <div role="status">{upload && <p className="sp-fine">{upload.name && <strong>{upload.name} · </strong>}{uploadMessages[upload.status]}</p>}</div>
       </div>

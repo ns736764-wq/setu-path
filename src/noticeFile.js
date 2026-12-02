@@ -1,4 +1,3 @@
-export const noticeFileAccept = ".pdf,.txt,application/pdf,text/plain";
 const maxFileBytes = 10 * 1024 * 1024;
 const maxPdfPages = 50;
 
