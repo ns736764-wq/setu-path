@@ -2,6 +2,7 @@ import {extra} from "./translations";
 import {AuthModal, Cloud, useAccount} from "./Cloud";
 import {styles} from "./styles";
 import Landing from "./Landing";
+import ThemeSelect from "./ThemeSelect";
 import {regions, namedRegions} from "../lib/regions.js";
 import {readNoticeFile} from "./noticeFile.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -757,31 +758,42 @@ function Voice({apply, lite, revision}) {
     <div role="status" aria-live="polite">{!active && message && <p className={"sp-voice-note "+(transcript&&!lite?"sp-transcript":"")}>{message}</p>}</div>
   </div>;
 }
-function EligibilityFields({profile,update}) {
+function EligibilityFields({profile,update,lite=false}) {
   const lang=useContext(Language);
   return Object.entries(choices).map(([name, options])=>{
     const incomeField = name === "income";
     const exact = incomeField && profile.incomeLakh != null;
-    return <label key={name}>{labels[name][lang]}
-      <select value={exact ? "exact" : profile[name]} onChange={e=>{
-        const value = e.target.value;
+    const val = exact ? "exact" : profile[name];
+    const isCustom = incomeField ? profile[name] !== "any" : profile[name] !== options[0];
+    const list = [
+      ...(exact ? [{ value: "exact", label: formatIncome(profile.incomeLakh, lang) }] : []),
+      ...options.map(v => ({ value: v, label: labels[v][lang] })),
+    ];
+    return <ThemeSelect
+      key={name}
+      label={labels[name][lang]}
+      value={val}
+      accent={isCustom}
+      lite={lite}
+      options={list}
+      onChange={value => {
         if (incomeField) {
           if (value !== "exact") update({income:value,incomeLakh:null});
         } else update({[name]:value});
-      }}>
-        {exact && <option value="exact">{formatIncome(profile.incomeLakh,lang)}</option>}
-        {options.map(v=><option key={v} value={v}>{labels[v][lang]}</option>)}
-      </select>
-    </label>;
+      }}
+    />;
   });
 }
-function GenderField({gender,change}) {
+function GenderField({gender,change,lite=false}) {
   const lang=useContext(Language), t=useText();
-  return <label>{t("Gender","लिंग","लिंग")}
-    <select value={gender} onChange={e=>change(e.target.value)}>
-      {Object.entries(genders).map(([value,label])=><option key={value} value={value}>{label[lang]}</option>)}
-    </select>
-  </label>;
+  return <ThemeSelect
+    label={t("Gender","लिंग","लिंग")}
+    value={gender}
+    accent={gender !== ""}
+    lite={lite}
+    options={Object.entries(genders).map(([value,label])=>({value,label:label[lang]}))}
+    onChange={change}
+  />;
 }
 function FirstGenField({checked,update}) {
   const lang=useContext(Language);
@@ -814,8 +826,8 @@ function Matcher({profile:applied,gender:appliedGender,opportunities,onApply,res
       <Voice apply={applyVoice} lite={lite} revision={revision}/>
     </div>
     <div className="sp-fields sp-matcher-fields">
-      <EligibilityFields profile={profile} update={update}/>
-      <GenderField gender={gender} change={changeGender}/>
+      <EligibilityFields profile={profile} update={update} lite={lite}/>
+      <GenderField gender={gender} change={changeGender} lite={lite}/>
     </div>
     <div className="sp-filter-foot">
       <FirstGenField checked={profile.firstGen} update={update}/>
@@ -1066,25 +1078,37 @@ function Notice({value,onChange}) {
     </div>
   </>;
 }
-function Tracker({updateStage,items,tracked,readyDocs,open,remove,undoRemove,lastRemoved,browse}) {
+function Tracker({updateStage,items,tracked,readyDocs,open,remove,undoRemove,lastRemoved,browse,lite=false}) {
   const lang=useContext(Language),t=useText();
   return <><div className="sp-page-heading"><h1>{t("My Checklist","मेरी सूची","माझी यादी")}</h1>
     <p>{t("Saved opportunities and guides you’ve started, nearest deadline first.","सहेजे गए अवसर और शुरू की गई सूचियाँ, सबसे पास की तारीख पहले।","जतन केलेल्या संधी व सुरू केलेल्या याद्या, सर्वांत जवळची तारीख आधी.")}</p></div>
     {lastRemoved && <div className="sp-undo-bar" role="status">
       <span>{t("Removed from your checklist: ","सूची से हटाया गया: ","यादीतून काढले: ")}<strong>{lastRemoved.title}</strong></span>
-      <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={undoRemove}><RotateCcw size={14}/>{t("Undo","पूर्ववत करें","पूर्ववत करा")}</button>
+      <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={undoRemove}><RotateCcw size={14} aria-hidden="true"/>{t("Undo","पूर्ववत करें","पूर्ववत करा")}</button>
     </div>}
     {items.length ? <div className="sp-track-list">{[true,false].map(known=>{
       const group=items.filter(o=>Boolean(o.isLive && o.deadlineDate && dayCount(o.deadlineDate)>=0)===known);
       return group.length>0 && <section className="sp-track-group" key={String(known)}><h2 className="sp-track-group-title">{known?t("Upcoming deadlines","आगामी अंतिम तिथियाँ","येणाऱ्या अंतिम तारखा"):t("Confirm deadline with provider","स्रोत पर अंतिम तिथि जाँचें","स्रोतावर अंतिम तारीख तपासा")}</h2>{group.map((o,idx)=><article className="sp-panel sp-track sp-reveal" style={{"--i":Math.min(idx,5)}} key={o.id}>
       <div className="sp-track-info"><div className="sp-card-meta">{!o.archived&&<Category o={o}/>}<Deadline o={o}/></div><h3>{o.name[lang]}</h3><span className="sp-muted">{dateLabel(o,lang)}</span></div>
-      <div className="sp-track-controls"><label className="sp-field-label">{t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}<select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">{t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")}</option><option value="applied">{t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")}</option><option value="interview">{t("Interview","साक्षात्कार","मुलाखत")}</option><option value="selected">{t("Selected","चयनित","निवड झाली")}</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button type="button" className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button type="button" className="sp-btn sp-btn-danger sp-small" onClick={()=>remove(o.id,o.name[lang])}>{t("Remove","हटाएँ","काढा")}</button></div></div>
-    </article>)}</section>})}</div> : <div className="sp-panel sp-empty"><Bookmark/><h2>{t("Start your first checklist","अपनी पहली सूची शुरू करें","तुमची पहिली यादी सुरू करा")}</h2><p>{t("Save an opportunity or mark a document ready in its guide.","कोई अवसर सहेजें या उसकी मार्गदर्शिका में एक दस्तावेज़ तैयार चिह्नित करें।","एखादी संधी जतन करा किंवा तिच्या मार्गदर्शकात तयार कागदपत्रावर खूण करा.")}</p><button className="sp-primary" onClick={browse}>{t("Browse Eligible Opportunities","पात्र अवसर देखें","पात्र संधी पाहा")}<ChevronRight/></button></div>}
+      <div className="sp-track-controls"><ThemeSelect
+        label={t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}
+        value={tracked[o.id].stage||""}
+        accent={Boolean(tracked[o.id].stage)}
+        lite={lite}
+        options={[
+          {value:"",label:t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")},
+          {value:"applied",label:t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")},
+          {value:"interview",label:t("Interview","साक्षात्कार","मुलाखत")},
+          {value:"selected",label:t("Selected","चयनित","निवड झाली")},
+        ]}
+        onChange={val=>updateStage(o.id,val)}
+      /><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button type="button" className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight aria-hidden="true"/></button><button type="button" className="sp-btn sp-btn-danger sp-small" onClick={()=>remove(o.id,o.name[lang])}>{t("Remove","हटाएँ","काढा")}</button></div></div>
+    </article>)}</section>})}</div> : <div className="sp-panel sp-empty"><Bookmark aria-hidden="true"/><h2>{t("Start your first checklist","अपनी पहली सूची शुरू करें","तुमची पहिली यादी सुरू करा")}</h2><p>{t("Save an opportunity or mark a document ready in its guide.","कोई अवसर सहेजें या उसकी मार्गदर्शिका में एक दस्तावेज़ तैयार चिह्नित करें।","एखादी संधी जतन करा किंवा तिच्या मार्गदर्शकात तयार कागदपत्रावर खूण करा.")}</p><button className="sp-primary" onClick={browse}>{t("Browse Eligible Opportunities","पात्र अवसर देखें","पात्र संधी पाहा")}<ChevronRight aria-hidden="true"/></button></div>}
   </>;
 }
 
 const emptyItem = {saved:false,docs:[]};
-function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,toggleDoc,onSaveProfile,apply,reset,savedNote}) {
+function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,toggleDoc,onSaveProfile,apply,reset,savedNote,lite=false}) {
   const lang=useContext(Language), t=useText();
   return <>
     <div className="sp-page-heading"><h1>{profileTitle[lang]}</h1></div>
@@ -1102,20 +1126,25 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
           <label>{t("College / School name","कॉलेज / स्कूल का नाम","महाविद्यालय / शाळेचे नाव")}
             <input type="text" value={meta.college} maxLength={120} placeholder={t("e.g. COEP Technological University","जैसे: कॉलेज का नाम","उदा. महाविद्यालयाचे नाव")} onChange={e=>updateMeta({college:e.target.value})}/>
           </label>
-          <label>{t("Category","श्रेणी","प्रवर्ग")}
-            <select value={meta.category} onChange={e=>updateMeta({category:e.target.value})}>
-              <option value="">{t("Select category","श्रेणी चुनें","प्रवर्ग निवडा")}</option>
-              {Object.entries(categories).map(([value,label])=><option key={value} value={value}>{label[lang]}</option>)}
-            </select>
-          </label>
-          <GenderField gender={meta.gender} change={changeGender}/>
+          <ThemeSelect
+            label={t("Category","श्रेणी","प्रवर्ग")}
+            value={meta.category}
+            accent={Boolean(meta.category)}
+            lite={lite}
+            options={[
+              {value:"",label:t("Select category","श्रेणी चुनें","प्रवर्ग निवडा")},
+              ...Object.entries(categories).map(([value,label])=>({value,label:label[lang]})),
+            ]}
+            onChange={val=>updateMeta({category:val})}
+          />
+          <GenderField gender={meta.gender} change={changeGender} lite={lite}/>
           <label>{t("Previous marks %","पिछली परीक्षा के अंक (%)","मागील परीक्षेचे गुण (%)")}
             <input type="text" inputMode="decimal" value={meta.marks} maxLength={7} placeholder="e.g. 82.5" onChange={e=>{
               const marks=normalize(e.target.value).replace(",",".");
               if(validMarks(marks)) updateMeta({marks});
             }}/>
           </label>
-          <EligibilityFields profile={profile} update={update}/>
+          <EligibilityFields profile={profile} update={update} lite={lite}/>
         </div>
         <FirstGenField checked={profile.firstGen} update={update}/>
         <div className="sp-profile-actions">
@@ -1423,7 +1452,7 @@ function Workspace({book,change,temporary}) {
     return ()=>{cancelAnimationFrame(frame); observer.disconnect();};
   },[tab,cat,sourceMode,shownIds,items.length,lite]);
   if(tab==="home") return <>
-    <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields}
+    <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields} lite={lite}
       signedIn={Boolean(user)} openAccount={()=>user||auth.mode==="offline"?navigate("profile"):setAuthModal({open:true,tab:"signin"})}
       apply={patch=>{setProfile(patch);setCat(all);setSourceMode("all");showMatches(true);}}/>
     <div className={"sp-app lp-auth-host "+(lite?"sp-lite":"")} lang={lang}>
@@ -1531,10 +1560,10 @@ function Workspace({book,change,temporary}) {
         </section>
       </>}
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
-      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} lastRemoved={lastRemoved} undoRemove={()=>{if(!lastRemoved) return; const {id,snapshot}=lastRemoved; updateItem(id,()=>snapshot); setLastRemoved(null);}} remove={(id,title)=>{const snapshot=tracked[id]; if(snapshot) setLastRemoved({id,title,snapshot}); updateItem(id,()=>emptyItem);}} browse={()=>navigate("discover")}/>}
+      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} lite={lite} lastRemoved={lastRemoved} undoRemove={()=>{if(!lastRemoved) return; const {id,snapshot}=lastRemoved; updateItem(id,()=>snapshot); setLastRemoved(null);}} remove={(id,title)=>{const snapshot=tracked[id]; if(snapshot) setLastRemoved({id,title,snapshot}); updateItem(id,()=>emptyItem);}} browse={()=>navigate("discover")}/>}
       {tab==="profile"&&<>
-        <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} lang={lang} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
-        <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}
+        <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} lang={lang} lite={lite} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
+        <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender} lite={lite}
           toggleDoc={id=>change(b=>({...b,readyDocs:b.readyDocs.includes(id)?b.readyDocs.filter(d=>d!==id):[...b.readyDocs,id]}))}
           onSaveProfile={handleSaveProfile}
           savedNote={profileSavedNote}

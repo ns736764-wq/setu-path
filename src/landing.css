@@ -3,7 +3,7 @@
 .landing{--paper:#f5f5dc;--ink:#1c1917;--muted:#57534e;--clay:#a0522d;--line:#e6dec8;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;font:1rem/1.65 "Source Sans 3","Source Sans 3 Fallback","Noto Sans Devanagari",system-ui,sans-serif}
 .landing *{box-sizing:border-box}
 .lp-width{width:min(75rem,calc(100% - 2.25rem));margin-inline:auto}
-.lp-bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.lp-bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
 .lp-nav,.lp-nav nav,.lp-brand,.lp-lang,.lp-actions,.lp-close{display:flex;align-items:center}
 .lp-nav{justify-content:space-between;flex-wrap:wrap;gap:0 1rem;padding-top:.35rem}
 .lp-nav nav{order:3;width:100%;justify-content:space-between;gap:.5rem}
@@ -29,8 +29,8 @@
 .lp-matcher h2{font-size:clamp(1.2rem,2.3vw,1.55rem);display:flex;align-items:center;gap:.7rem}
 .lp-matcher h2 svg,.lp-features svg{color:var(--clay);flex-shrink:0}
 .lp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.875rem;margin:1.25rem 0}
-.lp-fields label{font-size:.9rem;font-weight:650}
-.lp-fields select{display:block;background:#fff;border:1px solid #b4a998;border-radius:.4rem;padding:.45rem .3rem;min-height:44px;margin-top:.3rem;width:100%;font:inherit;font-weight:450}
+.lp-fields label,.lp-fields .sp-select-label{font-size:.9rem;font-weight:650;color:var(--ink)}
+.lp-fields select{display:block;background:#fffdf8;border:1.5px solid #d6ceb8;border-radius:.625rem;padding:.45rem 2.2rem .45rem .65rem;min-height:44px;margin-top:.3rem;width:100%;font:inherit;font-weight:500}
 .lp-match{width:100%;background:var(--clay);color:white}.lp-match:hover{background:#874222}
 .lp-help{border-top:1px solid var(--line);padding-top:2.25rem}
 .lp-help h2,.lp-close h2{font-size:clamp(1.8rem,3.5vw,2.85rem);line-height:1.2;letter-spacing:-.035em;font-weight:600}

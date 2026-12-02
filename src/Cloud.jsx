@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import ThemeSelect from "./ThemeSelect";
 import {
   CheckCircle2,
   Cloud as CloudIcon,
@@ -609,7 +610,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin", lang = "
   );
 }
 
-export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth, lang = "en" }) {
+export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth, lang = "en", lite = false }) {
   const { user } = auth;
   const t = (en, hi, mr) => L(lang, en, hi, mr);
   const [message, setMessage] = useState("");
@@ -784,14 +785,18 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth, l
                 )}
               </p>
               <div className="sp-participation-controls">
-                <label className="sp-field-label">
-                  {t("Do you consider your area underserved?", "क्या आपके क्षेत्र में सुविधाओं की कमी है?", "तुमचा परिसर सोयीसुविधांपासून वंचित आहे असे वाटते का?")}
-                  <select value={area} onChange={(e) => setArea(e.target.value)}>
-                    <option value="">{t("Prefer not to say", "बताना नहीं चाहते", "सांगणे पसंत नाही")}</option>
-                    <option value="yes">{t("Yes", "हाँ", "होय")}</option>
-                    <option value="no">{t("No", "नहीं", "नाही")}</option>
-                  </select>
-                </label>
+                <ThemeSelect
+                  label={t("Do you consider your area underserved?", "क्या आपके क्षेत्र में सुविधाओं की कमी है?", "तुमचा परिसर सोयीसुविधांपासून वंचित आहे असे वाटते का?")}
+                  value={area}
+                  accent={area !== ""}
+                  lite={lite}
+                  options={[
+                    { value: "", label: t("Prefer not to say", "बताना नहीं चाहते", "सांगणे पसंत नाही") },
+                    { value: "yes", label: t("Yes", "हाँ", "होय") },
+                    { value: "no", label: t("No", "नहीं", "नाही") },
+                  ]}
+                  onChange={setArea}
+                />
                 <div className="sp-participation-btns">
                   <button
                     type="button"
