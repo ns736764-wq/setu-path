@@ -1,9 +1,9 @@
 import React, {useState} from "react";
-import {BookmarkCheck, Compass, FileText, Globe, GraduationCap, SlidersHorizontal} from "lucide-react";
+import {BookmarkCheck, Compass, FileText, Globe, GraduationCap, LogIn, User, SlidersHorizontal} from "lucide-react";
 import {landingCopy} from "./landingCopy";
 import "./landing.css";
 
-export default function Landing({lang, languages, setLang, profile, Fields, apply}) {
+export default function Landing({lang, languages, setLang, profile, Fields, apply, signedIn, openAccount}) {
   const c = landingCopy(lang);
   const [draft, setDraft] = useState({});
   const features = [
@@ -15,9 +15,14 @@ export default function Landing({lang, languages, setLang, profile, Fields, appl
     <header className="lp-bar"><div className="lp-width lp-nav">
       <a href="./" className="lp-brand"><GraduationCap aria-hidden="true"/>Setu<span>Path</span></a>
       <nav aria-label="SetuPath"><a href="?view=discover">{c.explore}</a><a href="?view=notice">{c.notice}</a><a href="?view=tracker">{c.checklist}</a></nav>
-      <label className="lp-lang"><Globe size={17} aria-hidden="true"/><select aria-label="Language / भाषा" value={lang} onChange={e=>setLang(e.target.value)}>
+      <div className="lp-header-actions"><label className="lp-lang"><Globe size={17} aria-hidden="true"/><select aria-label="Language / भाषा" value={lang} onChange={e=>setLang(e.target.value)}>
         {Object.entries(languages).map(([key,name])=><option key={key} value={key} lang={key}>{name}</option>)}
       </select></label>
+        <button type="button" className="lp-primary lp-login" onClick={openAccount}>
+          {signedIn?<User size={16} aria-hidden="true"/>:<LogIn size={16} aria-hidden="true"/>}
+          {signedIn?c.account:c.signIn}
+        </button>
+      </div>
     </div></header>
     <main className="lp-width">
       <section className="lp-hero" aria-labelledby="lp-title">

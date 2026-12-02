@@ -1286,8 +1286,15 @@ function Workspace({book,change,temporary}) {
     ["profile",User,profileTitle[lang]],
   ];
   const categoryNames={All:labels.All[lang],Scholarship:t("Scholarships","छात्रवृत्तियाँ","शिष्यवृत्त्या"),Internship:cats.Internship[lang]+(lang==="en"?"s":""),Fellowship:t("Fellowships","अध्येतावृत्तियाँ","संशोधनवृत्त्या"),Competition:t("Competitions","प्रतियोगिताएँ","स्पर्धा")};
-  if(tab==="home") return <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields}
-    apply={patch=>{setProfile(patch);setCat(all);setSourceMode("all");showMatches(true);}}/>;
+  if(tab==="home") return <>
+    <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields}
+      signedIn={Boolean(user)} openAccount={()=>user?navigate("profile"):setAuthModal({open:true,tab:"signin"})}
+      apply={patch=>{setProfile(patch);setCat(all);setSourceMode("all");showMatches(true);}}/>
+    <div className={"sp-app lp-auth-host "+(lite?"sp-lite":"")} lang={lang}>
+      <style>{styles}</style>
+      <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
+    </div>
+  </>;
   return <div className={"sp-app "+(lite?"sp-lite":"")} lang={lang}>
     <style>{styles}</style>
     <a href="#sp-main" className="sp-skip-link">{t("Skip to main content","मुख्य सामग्री पर जाएँ","मुख्य मजकुरावर जा")}</a>
