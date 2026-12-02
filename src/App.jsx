@@ -187,10 +187,17 @@ function clean(value) {
   return { surfaced:Array.isArray(value?.surfaced)?[...new Set(value.surfaced.filter(id=>typeof id==="string"))]:[], profile, profileMeta, auth, readyDocs, tracked, lang: isKnownKey(languages,value?.lang) ? value.lang : "en", lite: value?.lite === true };
 }
 function readLocal() {
-  return clean(JSON.parse(window.localStorage.getItem(key)));
+  const saved = clean(JSON.parse(window.localStorage.getItem(key)));
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  return isKnownKey(languages, urlLang) ? { ...saved, lang: urlLang } : saved;
 }
 function useNotebook() {
-  const [book, setBook] = useState(() => { try { return readLocal(); } catch { return clean(null); } });
+  const [book, setBook] = useState(() => {
+    try { return readLocal(); } catch {
+      const urlLang = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lang") : null;
+      return clean(isKnownKey(languages, urlLang) ? { lang: urlLang } : null);
+    }
+  });
   const [temporary, setTemporary] = useState(false);
   const current = useRef(book);
   useEffect(() => {
@@ -1055,7 +1062,7 @@ function Notice({value,onChange}) {
       <textarea id="sp-notice" rows={12} value={value} placeholder={t("Paste the notice text here…","सूचना का पाठ यहाँ चिपकाएँ…","सूचनेचा मजकूर इथे पेस्ट करा…")} onChange={e=>editNotice(e.target.value)}/>
       {value && <button type="button" className="sp-text" onClick={()=>editNotice("")}>{t("Clear notice","सूचना हटाएँ","सूचना साफ करा")}</button>}
       </section>
-      <div aria-live="polite">{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" style={{"--i":i}} key={i}><h3>{headings[i]}</h3><ul>{items.map((s,j)=><li key={i+"-"+j}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Upload a document or paste a notice to begin.","शुरू करने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","सुरुवात करण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p>}</div>
+      <div aria-live="polite">{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" style={{"--i":i}} key={i}><h2>{headings[i]}</h2><ul>{items.map((s,j)=><li key={i+"-"+j}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Upload a document or paste a notice to begin.","शुरू करने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","सुरुवात करण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p>}</div>
     </div>
   </>;
 }
@@ -1133,6 +1140,51 @@ function currentView() {
   const view = new URLSearchParams(window.location.search).get("view");
   return ["discover","notice","tracker","profile"].includes(view) ? view : "home";
 }
+const SITE_ORIGIN = "https://setu-path.vercel.app";
+const seoMeta = {
+  home: {
+    title: T("SetuPath — Scholarships & Student Opportunities India", "SetuPath — भारत में छात्रवृत्तियाँ और विद्यार्थी अवसर", "SetuPath — भारतातील शिष्यवृत्ती व विद्यार्थी संधी"),
+    desc: T(
+      "Discover scholarships, internships, fellowships, and competitions across India. Check eligibility, simplify circulars, and track checklists in EN, HI, MR.",
+      "भारत भर में छात्रवृत्तियाँ, इंटर्नशिप, फ़ेलोशिप और प्रतियोगिताएँ खोजें। पात्रता जाँचें, आधिकारिक सूचनाएँ समझें और आवेदन सूची सहेजें।",
+      "भारतभरातील शिष्यवृत्ती, इंटर्नशिप, फेलोशिप आणि स्पर्धा शोधा. पात्रता तपासा, अधिकृत सूचना समजून घ्या आणि अर्जाची यादी जतन करा."
+    ),
+  },
+  discover: {
+    title: T("Discover Eligible Scholarships & Internships | SetuPath", "पात्र छात्रवृत्तियाँ और इंटर्नशिप खोजें | SetuPath", "पात्र शिष्यवृत्ती व इंटर्नशिप शोधा | SetuPath"),
+    desc: T(
+      "Filter verified scholarships, internships, fellowships, and competitions by course, state, and family income. Use voice or 2G Lite Mode for fast access.",
+      "पाठ्यक्रम, राज्य और पारिवारिक आय के आधार पर सत्यापित छात्रवृत्तियाँ, इंटर्नशिप, फ़ेलोशिप और प्रतियोगिताएँ छाँटें। बोलकर भरें और 2G लाइट मोड उपलब्ध है।",
+      "शिक्षण, राज्य आणि कौटुंबिक उत्पन्नानुसार पडताळलेल्या शिष्यवृत्ती, इंटर्नशिप, फेलोशिप व स्पर्धा निवडा. बोलून भरा आणि 2G लाइट मोडसह जलद वापरा."
+    ),
+  },
+  notice: {
+    title: T("Simplify Official Notices & Circulars Free | SetuPath", "आधिकारिक सूचनाएँ और परिपत्र सरल बनाएँ | SetuPath", "अधिकृत सूचना व परिपत्रके सोपी करा | SetuPath"),
+    desc: T(
+      "Upload a PDF or paste any scholarship circular to extract eligibility rules, required documents, closing dates, and cautions privately in your browser.",
+      "पात्रता नियम, आवश्यक दस्तावेज़, अंतिम तारीखें और सावधानियाँ जानने के लिए PDF अपलोड करें या परिपत्र चिपकाएँ — सभी डेटा आपके ब्राउज़र में सुरक्षित रहता है।",
+      "पात्रतेचे नियम, आवश्यक कागदपत्रे, अंतिम तारखा आणि महत्त्वाच्या सूचना पाहण्यासाठी PDF अपलोड करा किंवा परिपत्रक पेस्ट करा — सर्व माहिती तुमच्या ब्राउझरमध्येच राहते."
+    ),
+  },
+  tracker: {
+    title: T("My Application Checklist & Deadline Tracker | SetuPath", "मेरी आवेदन सूची और अंतिम तिथि ट्रैकर | SetuPath", "माझी अर्ज यादी व अंतिम तारीख ट्रॅकर | SetuPath"),
+    desc: T(
+      "Save scholarships and internships, track required documents, monitor upcoming cutoff dates, and record your application stages locally or synced online.",
+      "छात्रवृत्तियाँ और इंटर्नशिप सहेजें, आवश्यक दस्तावेज़ पूरे करें, आगामी अंतिम तिथियाँ देखें और अपने आवेदन की स्थिति डिवाइस या खाते में सहेजें।",
+      "शिष्यवृत्ती व इंटर्नशिप जतन करा, आवश्यक कागदपत्रे तपासा, येणाऱ्या अंतिम तारखा पहा आणि अर्जाची प्रगती डिव्हाइसवर किंवा खात्यात जतन करा."
+    ),
+  },
+  profile: {
+    title: T("Student Eligibility Profile & Document Wallet | SetuPath", "विद्यार्थी पात्रता प्रोफ़ाइल और दस्तावेज़ वॉलेट | SetuPath", "विद्यार्थी पात्रता प्रोफाइल व कागदपत्र वॉलेट | SetuPath"),
+    desc: T(
+      "Save your education level, stream, state, income band, and document readiness wallet once to check eligibility across all opportunities on SetuPath.",
+      "एक बार अपना शिक्षा स्तर, विषय, राज्य, आय वर्ग और दस्तावेज़ वॉलेट सहेजें और SetuPath के सभी अवसरों के लिए पात्रता तुरंत जाँचें।",
+      "एकदा तुमचा शिक्षण स्तर, शाखा, राज्य, उत्पन्न गट आणि कागदपत्र वॉलेट जतन करा आणि SetuPath वरील सर्व संधींसाठी पात्रता लगेच तपासा."
+    ),
+  },
+};
+const ogLocales = { en: "en_IN", hi: "hi_IN", mr: "mr_IN" };
+
 function Workspace({book,change,temporary}) {
   const {lang,lite,profile,profileMeta,readyDocs,tracked}=book, t=useText();
   const {gender}=profileMeta;
@@ -1158,10 +1210,29 @@ function Workspace({book,change,temporary}) {
   useEffect(()=>{
     const old=document.title;
     const oldLang=document.documentElement.lang;
-    document.title="SetuPath · "+t("Student opportunities","विद्यार्थियों के लिए अवसर","विद्यार्थ्यांसाठी संधी");
+    const meta=seoMeta[tab]||seoMeta.home;
+    const title=meta.title[lang]||meta.title.en;
+    const desc=meta.desc[lang]||meta.desc.en;
+    const base=tab==="home"?`${SITE_ORIGIN}/`:`${SITE_ORIGIN}/?view=${tab}`;
+    const sep=tab==="home"?"?":"&";
+    const canonical=lang==="en"?base:`${base}${sep}lang=${lang}`;
+    document.title=title;
     document.documentElement.lang=lang;
+    const setAttr=(selector,attr,val)=>{const el=document.head.querySelector(selector); if(el) el.setAttribute(attr,val);};
+    setAttr('meta[name="description"]',"content",desc);
+    setAttr('link[rel="canonical"]',"href",canonical);
+    setAttr('link[rel="alternate"][hreflang="en-IN"]',"href",base);
+    setAttr('link[rel="alternate"][hreflang="hi-IN"]',"href",`${base}${sep}lang=hi`);
+    setAttr('link[rel="alternate"][hreflang="mr-IN"]',"href",`${base}${sep}lang=mr`);
+    setAttr('link[rel="alternate"][hreflang="x-default"]',"href",base);
+    setAttr('meta[property="og:title"]',"content",title);
+    setAttr('meta[property="og:description"]',"content",desc);
+    setAttr('meta[property="og:url"]',"content",canonical);
+    setAttr('meta[property="og:locale"]',"content",ogLocales[lang]||"en_IN");
+    setAttr('meta[name="twitter:title"]',"content",title);
+    setAttr('meta[name="twitter:description"]',"content",desc);
     return ()=>{document.title=old; document.documentElement.lang=oldLang;};
-  },[lang]);
+  },[tab,lang]);
   useEffect(()=>{
     let cancelled=false;
     fetch("/opportunities.json").then(r=>r.ok?r.json():null).then(rows=>{

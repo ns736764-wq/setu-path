@@ -42,5 +42,9 @@ export default function Landing({lang, languages, setLang, profile, Fields, appl
       </section>
       <section className="lp-close"><h2>{c.next}</h2><a className="lp-primary" href="?view=discover">{c.opportunities}</a></section>
     </main>
+    <footer className="lp-footer"><div className="lp-width lp-footer-inner">
+      <strong>SetuPath · PS 06</strong>
+      <span>{lang === "hi" ? "भारत के विद्यार्थियों के लिए निःशुल्क अवसर खोज और मार्गदर्शन" : lang === "mr" ? "भारतातील विद्यार्थ्यांसाठी मोफत संधी शोध व मार्गदर्शन" : "Free opportunity discovery and plain-language guides for students across India"}</span>
+    </div></footer>
   </div>;
 }
