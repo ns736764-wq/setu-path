@@ -247,6 +247,8 @@ body:has(.sp-app){margin:0;display:block;min-width:0;background:#f5f5dc}
 .sp-track-controls .sp-card-actions{padding-bottom:0;min-height:42px}
 .sp-pad,.sp-track,.sp-result{padding:24px}
 .sp-samples{margin-block:12px}
+.sp-notice-upload{margin-bottom:16px;overflow-wrap:anywhere}
+.sp-notice-upload input{max-width:100%;margin-top:6px}
 .sp-app textarea{resize:vertical;line-height:1.65;min-height:180px}
 .sp-result+.sp-result,.sp-track+.sp-track{margin-top:14px}
 .sp-result h3{font-size:16px;color:var(--sienna-dark)}

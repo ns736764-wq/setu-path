@@ -2,6 +2,7 @@ import {extra} from "./translations";
 import {AuthModal, Cloud, useAccount} from "./Cloud";
 import {styles} from "./styles";
 import {regions, namedRegions} from "../lib/regions.js";
+import {noticeFileAccept, readNoticeFile} from "./noticeFile.js";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   Search, Mic, MicOff, Clock, ExternalLink, FileText, ShieldCheck,
@@ -324,10 +325,6 @@ function voiceFields(raw) {
   return { fields, gender };
 }
 
-const notices = [
-  "Fresh applications are invited from full-time undergraduate students admitted after Class XII. Annual family income shall not exceed ₹4.5 lakh. Enclose the Class XII marksheet, income certificate and bank passbook. Renewal applicants must maintain 75% attendance. Verify Aadhaar-seeded account and NPCI mapping before submission. Illustrative closing date: 15 January 2027.",
-  "Applicants domiciled in Maharashtra and admitted to an engineering degree or diploma through the Centralised Admission Process may seek fee reimbursement, provided annual family income does not exceed ₹8,00,000. Furnish domicile certificate, income certificate, bonafide certificate and fee receipt. Fresh and renewal forms are processed separately. Illustrative submission deadline: 31/12/2026.",
-];
 const documentRules = [
   ["income",/income (?:certificate|proof)|आय प्रमाण|उत्पन्नाचा दाखला/i],
   ["domicile",/domicile\b(?: certificate)?|अधिवास|निवास प्रमाण/i],
@@ -675,19 +672,64 @@ function DocumentReview({opportunity,ready}) {
 }
 function Notice({value,onChange}) {
   const lang=useContext(Language),t=useText();
+  const [upload, setUpload] = useState(null);
+  const pendingFile = useRef(null);
+  useEffect(() => () => { pendingFile.current = null; }, []);
+
+  function editNotice(text) {
+    pendingFile.current = null;
+    setUpload(null);
+    onChange(text);
+  }
+
+  async function importNotice(event) {
+    const file = event.currentTarget.files[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    pendingFile.current = file;
+    setUpload({ status: "reading" });
+    try {
+      const result = await readNoticeFile(file);
+      if (pendingFile.current !== file) return;
+      if (result.error) {
+        setUpload({ status: result.error });
+        return;
+      }
+      onChange(result.text);
+      setUpload({ status: "loaded", name: file.name });
+    } catch {
+      if (pendingFile.current === file) setUpload({ status: "failed" });
+    } finally {
+      if (pendingFile.current === file) pendingFile.current = null;
+    }
+  }
+
+  const uploadMessages = {
+    reading: t("Reading document…", "दस्तावेज़ पढ़ रहे हैं…", "कागदपत्र वाचत आहे…"),
+    loaded: t("Text imported. You can review or edit it below.", "पाठ जोड़ दिया गया है। आप इसे नीचे देख या बदल सकते हैं।", "मजकूर जोडला आहे. तो खाली पाहता किंवा बदलता येईल."),
+    format: t("Choose a PDF or TXT file.", "PDF या TXT फ़ाइल चुनें।", "PDF किंवा TXT फाइल निवडा."),
+    size: t("Choose a file of 10 MB or less.", "10 MB या उससे छोटी फ़ाइल चुनें।", "10 MB किंवा त्यापेक्षा लहान फाइल निवडा."),
+    pages: t("Choose a PDF with 50 pages or fewer.", "50 या उससे कम पन्नों वाला PDF चुनें।", "50 किंवा त्यापेक्षा कमी पानांचा PDF निवडा."),
+    empty: t("No readable text found. If this is a scan, paste the notice text instead.", "पढ़ने योग्य पाठ नहीं मिला। अगर यह स्कैन है, तो सूचना का पाठ चिपकाएँ।", "वाचता येण्यासारखा मजकूर सापडला नाही. हे स्कॅन असल्यास सूचनेचा मजकूर पेस्ट करा."),
+    failed: t("Could not read this file. Try an unlocked PDF or paste the notice text.", "फ़ाइल पढ़ी नहीं जा सकी। बिना पासवर्ड वाला PDF इस्तेमाल करें या सूचना का पाठ चिपकाएँ।", "फाइल वाचता आली नाही. पासवर्ड नसलेला PDF वापरा किंवा सूचनेचा मजकूर पेस्ट करा."),
+  };
   const headings=[t("Who can apply","कौन आवेदन कर सकता है","अर्ज कोण करू शकतो"),t("Documents mentioned","बताए गए दस्तावेज़","नमूद केलेली कागदपत्रे"),t("Deadlines & dates","समय-सीमाएँ और तारीखें","मुदती व तारखा"),t("Watch out","इन बातों का ध्यान रखें","हे लक्षात ठेवा")];
   const results=React.useMemo(()=>parseNotice(value,lang),[value,lang]);
   return <>
-    <div className="sp-page-heading"><h1>{t("Simplify Notice","सूचना आसान बनाएँ","सूचना सोपी करा")}</h1><p>{t("Paste a circular to find its rules, documents and dates as you type.","परिपत्र चिपकाएँ। उसके नियम, दस्तावेज़ और तारीखें तुरंत देखें।","परिपत्रक इथे पेस्ट करा. त्यातील अटी, कागदपत्रे व तारखा लगेच पाहा.")}</p></div>
-    <div className="sp-notice-layout"><section className="sp-panel sp-pad"><label htmlFor="sp-notice" className="sp-label">{t("Original notice","मूल सूचना","मूळ सूचना")}</label>
-      <div className="sp-samples">
-        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>onChange(notices[0])}>{t("Sample 1: UG Scholarship","नमूना 1: स्नातक छात्रवृत्ति","नमुना १: पदवी शिष्यवृत्ती")}</button>
-        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>onChange(notices[1])}>{t("Sample 2: Maharashtra CAP","नमूना 2: महाराष्ट्र CAP","नमुना २: महाराष्ट्र CAP")}</button>
-        {value && <button type="button" className="sp-btn sp-btn-ghost sp-small" onClick={()=>onChange("")}>{t("Clear","साफ करें","साफ करा")}</button>}
+    <div className="sp-page-heading"><h1>{t("Simplify Notice","सूचना आसान बनाएँ","सूचना सोपी करा")}</h1><p>{t("Upload a document or paste a notice to find its rules, documents and dates.","नियम, दस्तावेज़ और तारीखें जानने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","अटी, कागदपत्रे आणि तारखा शोधण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p></div>
+    <div className="sp-notice-layout"><section className="sp-panel sp-pad">
+      <div className="sp-notice-upload">
+        <label htmlFor="sp-notice-file" className="sp-label">{t("Upload a document","दस्तावेज़ अपलोड करें","कागदपत्र अपलोड करा")}</label>
+        <input id="sp-notice-file" type="file" accept={noticeFileAccept} aria-describedby="sp-notice-file-help" onChange={importNotice}/>
+        <p id="sp-notice-file-help" className="sp-fine">{t("Text-based PDF or TXT, up to 10 MB. PDFs can have up to 50 pages. Files are read in this browser.","पाठ वाला PDF या TXT, अधिकतम 10 MB। PDF में अधिकतम 50 पन्ने हो सकते हैं। फ़ाइलें इसी ब्राउज़र में पढ़ी जाती हैं।","मजकूर असलेला PDF किंवा TXT, कमाल 10 MB. PDF मध्ये कमाल 50 पाने असू शकतात. फाइल याच ब्राउझरमध्ये वाचली जाते.")}</p>
+        <div role="status">{upload && <p className="sp-fine">{upload.name && <strong>{upload.name} · </strong>}{uploadMessages[upload.status]}</p>}</div>
       </div>
-      <textarea id="sp-notice" rows={12} value={value} onChange={e=>onChange(e.target.value)} placeholder={t("Paste official circular text here...","यहाँ आधिकारिक सूचना चिपकाएँ...","इथे अधिकृत सूचना पेस्ट करा...")}/>
-      <p className="sp-fine">{t("Paste only the notice text. This text stays in this tab.","केवल सूचना का पाठ चिपकाएँ। यह पाठ इसी टैब में रहता है।","फक्त सूचनेचा मजकूर पेस्ट करा. हा मजकूर याच टॅबमध्ये राहतो.")}</p></section>
-      <div>{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" key={i}><h3>{headings[i]}</h3><ul>{items.map(s=><li key={s}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad sp-muted">{t("Paste a notice or try a sample to see eligibility rules, required documents, and key dates.","पात्रता नियम, आवश्यक दस्तावेज़ और मुख्य तारीखें देखने के लिए सूचना चिपकाएँ या नमूना चुनें।","पात्रतेचे नियम, आवश्यक कागदपत्रे आणि महत्त्वाच्या तारखा पाहण्यासाठी मजकूर पेस्ट करा किंवा नमुना निवडा.")}</p>}</div>
+      <label htmlFor="sp-notice" className="sp-label">{t("Original notice","मूल सूचना","मूळ सूचना")}</label>
+      <textarea id="sp-notice" rows={12} value={value} placeholder={t("Paste the notice text here…","सूचना का पाठ यहाँ चिपकाएँ…","सूचनेचा मजकूर इथे पेस्ट करा…")} onChange={e=>editNotice(e.target.value)}/>
+      {value && <button type="button" className="sp-text" onClick={()=>editNotice("")}>{t("Clear notice","सूचना हटाएँ","सूचना साफ करा")}</button>}
+      </section>
+      <div aria-live="polite">{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" key={i}><h3>{headings[i]}</h3><ul>{items.map((s,j)=><li key={i+"-"+j}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Upload a document or paste a notice to begin.","शुरू करने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","सुरुवात करण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p>}</div>
     </div>
   </>;
 }
