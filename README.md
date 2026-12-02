@@ -17,7 +17,7 @@ The research is directional. It combines secondary sources and synthesized perso
 - **Opportunity guides:** Review eligibility, benefits, application steps, and a document checklist for each listing.
 - **Document readiness prompts:** Track documents in a local wallet and use a self-check to compare names, dates of birth, and certificate dates before applying. This is a reminder checklist, not document authentication.
 - **Notice simplifier:** Upload a text-based PDF/TXT circular (parsed locally in the browser) or paste notice text / try a built-in sample to identify eligibility details, document names, dates, and common application cautions.
-- **Live listings:** Refresh feeds from Unstop, Devfolio, Devpost, Greenhouse employer boards, and Lever employer boards. Employer feeds are limited to configured public boards. Availability and eligibility can change, so follow each source link to confirm details before applying.
+- **Live listings:** Refresh feeds from Unstop (scholarships, internships, hackathons, competitions, hiring challenges), Devfolio, Devpost, HackerEarth, Greenhouse employer boards, and Lever employer boards. Employer feeds are limited to configured public boards. Availability and eligibility can change, so follow each source link to confirm details before applying.
 - **Privacy and access:** No required account or document uploads. Profile and checklist data are stored in browser local storage. Lite Mode reduces visual effects and background data use.
 - **Voice quick-fill:** Use browser speech recognition (with live audio waveform and pause tolerance) where supported, or the one-tap sample voice prompt when microphone access is unavailable.
 
