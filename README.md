@@ -16,10 +16,10 @@ The research is directional. It combines secondary sources and synthesized perso
 - **Eligibility explanations:** See which selected criteria match an opportunity. Near matches show opportunities that differ on one profile filter and explain that requirement.
 - **Opportunity guides:** Review eligibility, benefits, application steps, and a document checklist for each listing.
 - **Document readiness prompts:** Track documents in a local wallet and use a self-check to compare names, dates of birth, and certificate dates before applying. This is a reminder checklist, not document authentication.
-- **Notice simplifier:** Paste notice text to identify eligibility details, document names, dates, and common application cautions.
+- **Notice simplifier:** Upload a text-based PDF/TXT circular (parsed locally in the browser) or paste notice text / try a built-in sample to identify eligibility details, document names, dates, and common application cautions.
 - **Live listings:** Refresh feeds from Unstop, Devfolio, Devpost, Greenhouse employer boards, and Lever employer boards. Employer feeds are limited to configured public boards. Availability and eligibility can change, so follow each source link to confirm details before applying.
 - **Privacy and access:** No required account or document uploads. Profile and checklist data are stored in browser local storage. Lite Mode reduces visual effects and background data use.
-- **Voice quick-fill:** Use browser speech recognition where supported, or the sample voice prompts.
+- **Voice quick-fill:** Use browser speech recognition (with live audio waveform and pause tolerance) where supported, or the one-tap sample voice prompt when microphone access is unavailable.
 
 The site currently lists all 28 states and 8 union territories in its region selectors. A region selector does not imply that every listed opportunity is available in every region. Listings are filtered using the location information returned by their source.
 
@@ -51,9 +51,19 @@ npm run dev
 
 Open http://localhost:5173/.
 
-## Deploy
+## Quick Demo Guide
 
-Import this repository into Vercel using the Vite framework preset. The frontend and `/api/live` endpoint are included in the project.
+1. **Discover & Filter:** Use the 30-Second Eligibility Matcher (or tap **Fill by Voice** / **Try sample voice**) and click **Apply filters** to see matching scholarships, internships, fellowships, and competitions with reasons why you qualify.
+2. **Plain-Language Guide & Readiness:** Open any card's **Plain-Language Guide** to review eligibility bullets, step-by-step application instructions, and the interactive document checklist + expiry self-check.
+3. **Simplify Notice:** Switch to **Simplify Notice**, upload a PDF/TXT circular or click a sample notice, and view extracted rules, documents, dates, and cautions.
+4. **My Checklist & My Profile:** Save listings to track application stages (`Applied`, `Interview`, `Selected`), mark core documents ready in the Document Wallet, and optionally switch to **हिंदी / मराठी** or **Lite Mode (2G)**.
+
+## Deploy & Environment Variables
+
+Import this repository into Vercel using the Vite framework preset. The frontend, `/api/live`, and `/api/document-check` endpoints are included in the project.
+
+- **Production / Supabase backup (optional):** Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel (Production and/or Preview) after applying `supabase/migrations/001_profiles.sql` and `002_profile_metadata.sql`. When unset on a deployed build, the app runs cleanly in browser-only storage mode.
+- **Local dev auth store (optional, Vite dev server only):** `SETUPATH_AUTH_SECRET` (signing secret for local dev tokens) and `SETUPATH_DATA_DIR` (defaults to `.data/`).
 
 ## Accounts and optional participation reports
 

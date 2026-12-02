@@ -15,7 +15,7 @@ import {
 // The catalogue is a November 2026 prototype snapshot. All schedule dates
 // are illustrative. Student profile and checklist data stay in the browser.
 const T = (en, hi, mr) => ({ en, hi, mr, gu:extra[en]?.[0]??en, bn:extra[en]?.[1]??en });
-const languages = { en: "EN", hi: "हिंदी", mr: "मराठी", gu:"ગુજરાતી", bn:"বাংলা" };
+const languages = { en: "EN", hi: "हिंदी", mr: "मराठी" };
 const locale = { en: "en-IN", hi: "hi-IN", mr: "mr-IN", gu:"gu-IN", bn:"bn-IN" };
 const Language = createContext("en");
 function useText() {
@@ -90,6 +90,7 @@ function entry(id, name, category, source, deadlineDate, benefit, educationLevel
     verifiedDate: "Nov 2026", deadlineDate, benefit, educationLevels, streams, states,
     maxIncomeLakh, firstGenBoost, eligibilityBullets, documents: docs.map(key => ({ id: key, label: docLabels[key] })), steps, officialUrl };
 }
+const safeUrl = value => (typeof value === "string" && /^https?:\/\//i.test(value.trim()) ? value.trim() : "https://scholarships.gov.in/");
 function hydrateEntry(raw) {
   const wrapText = v => (v && typeof v === "object" && "en" in v ? {gu:v.en,bn:v.en,...v} : T(String(v || ""), String(v || ""), String(v || "")));
   const wrapLines = v => (v && typeof v === "object" && "en" in v ? {gu:v.en,bn:v.en,...v} : rows(...(Array.isArray(v) ? v : []).map(line => T(line, line, line))));
@@ -119,7 +120,7 @@ function hydrateEntry(raw) {
     eligibilityBullets: wrapLines(raw.eligibilityBullets),
     documents: docKeys.filter(k => docLabels[k]).map(k => ({ id: k, label: docLabels[k] })),
     steps: wrapLines(raw.steps),
-    officialUrl: raw.officialUrl || "https://scholarships.gov.in/",
+    officialUrl: safeUrl(raw.officialUrl),
   };
 }
 const fallbackCatalog = [
@@ -293,6 +294,7 @@ const streamWords = [
 const stateNames = regions.join("|");
 const regionWords = new RegExp("\\b(?:" + stateNames + ")\\b|महाराष्ट्र|दिल्ली|गुजरात|कर्नाटक|बिहार|केरल|तेलंगाना|राजस्थान","iu");
 const voiceSamples = {
+  en: "I am an undergraduate B.Tech student in Pune and my annual family income is under 2 lakh.",
   mr: "मी पुण्यात B.Tech च्या पहिल्या वर्षाला आहे. आमच्या कुटुंबाचे वार्षिक उत्पन्न २ लाखांपेक्षा कमी आहे.",
   hi: "मैं महाराष्ट्र में 12वीं की विज्ञान की छात्रा हूँ। मेरे परिवार की सालाना आय 2 लाख रुपये है।",
 };
@@ -437,6 +439,7 @@ function Voice({apply, lite, revision}) {
   const [transcript,setTranscript] = useState(false);
   const [liveText,setLiveText] = useState("");
   const [speaking,setSpeaking] = useState(false);
+  const [showSample,setShowSample] = useState(false);
   const rec = useRef(null), initialTimer = useRef(null), silenceTimer = useRef(null), restartTimer = useRef(null);
   const sessionRef = useRef(0), activeRef = useRef(false), fatalErrorRef = useRef(false);
   const finalTextRef = useRef(""), latestTextRef = useRef("");
@@ -652,6 +655,7 @@ function Voice({apply, lite, revision}) {
       stop();
       setActive(false);
       setLiveText("");
+      setShowSample(true);
       setMessage(err === "not-allowed" || err === "service-not-allowed" ? permissionDenied : unavailable);
     };
     r.onend = () => {
@@ -674,9 +678,22 @@ function Voice({apply, lite, revision}) {
   }
 
   useEffect(()=>{
-    setMessage(""); setActive(false); setTranscript(false); setLiveText("");
+    setMessage(""); setActive(false); setTranscript(false); setLiveText(""); setShowSample(false);
     return stop;
   },[revision,lang]);
+
+  function runSample() {
+    const sample = voiceSamples[lang] || voiceSamples.en;
+    const patch = voiceFields(sample);
+    apply(patch, false);
+    setTranscript(true);
+    setShowSample(false);
+    setMessage(t(
+      `Sample applied: "${sample}"`,
+      `नमूना लागू: "${sample}"`,
+      `नमुना लागू: "${sample}"`
+    ));
+  }
 
   function listen() {
     if (active) { finalizeSession("manual"); return; }
@@ -688,7 +705,7 @@ function Voice({apply, lite, revision}) {
     fatalErrorRef.current = false;
     try {
       const Ctor = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
-      if (!Ctor) { setMessage(unavailable); return; }
+      if (!Ctor) { setShowSample(true); setMessage(unavailable); return; }
       const sessionId = ++sessionRef.current;
       activeRef.current = true;
       setActive(true);
@@ -702,16 +719,20 @@ function Voice({apply, lite, revision}) {
         }
       }, VOICE_INITIAL_WAIT_MS);
     } catch {
-      stop(); setActive(false); setLiveText(""); setMessage(unavailable);
+      stop(); setActive(false); setLiveText(""); setShowSample(true); setMessage(unavailable);
     }
   }
 
   return <div className="sp-voice">
     <div className="sp-voice-buttons">
       <button type="button" className={"sp-small sp-voice-main"+(active?" is-listening":"")} onClick={listen} aria-pressed={active}>
-        {active?<MicOff/>:<Mic/>}
+        {active?<MicOff aria-hidden="true"/>:<Mic aria-hidden="true"/>}
         {active?t("Stop listening","सुनना बंद करें","ऐकणे थांबवा"):t("Fill by Voice","बोलकर भरें","बोलून भरा")}
       </button>
+      {!active && showSample && <button type="button" className="sp-small sp-voice-sample-btn" onClick={runSample}>
+        <Sparkles size={14} aria-hidden="true"/>
+        {t("Try sample voice","नमूना आवाज़ आज़माएँ","नमुना आवाज वापरा")}
+      </button>}
     </div>
     {active && <div className="sp-voice-wave-box" aria-live="polite">
       {!lite && <div className="sp-voice-bars" aria-hidden="true">
@@ -814,7 +835,8 @@ function Category({o}) {
 function Deadline({o}) {
   const lang=useContext(Language), t=useText();
   const badge = o.isLive ? (o.statusBadge || t("Live","लाइव","थेट")) : t("Portal","पोर्टल","पोर्टल");
-  return <span className={"sp-deadline"+(o.status==="closing"?" sp-closing":"")}><Clock size={14}/>{badge} · {due(o,lang)}</span>;
+  const isClosing = o.status==="closing" && (!o.deadlineDate || dayCount(o.deadlineDate) >= 0);
+  return <span className={"sp-deadline"+(isClosing?" sp-closing":"")}><Clock size={14} aria-hidden="true"/>{badge} · {due(o,lang)}</span>;
 }
 function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight,index=0}) {
   const lang=useContext(Language), t=useText();
@@ -956,6 +978,10 @@ function DocumentReview({opportunity,ready}) {
     </div>
   </details></section>;
 }
+const notices = [
+  "Fresh applications are invited from full-time undergraduate students admitted after Class XII. Annual family income shall not exceed ₹4.5 lakh. Enclose the Class XII marksheet, income certificate and bank passbook. Renewal applicants must maintain 75% attendance. Verify Aadhaar-seeded account and NPCI mapping before submission. Illustrative closing date: 15 January 2027.",
+  "Applicants domiciled in Maharashtra and admitted to an engineering degree or diploma through the Centralised Admission Process may seek fee reimbursement, provided annual family income does not exceed ₹8,00,000. Furnish domicile certificate, income certificate, bonafide certificate and fee receipt. Fresh and renewal forms are processed separately. Illustrative submission deadline: 31/12/2026.",
+];
 function Notice({value,onChange}) {
   const lang=useContext(Language),t=useText();
   const [upload, setUpload] = useState(null);
@@ -1022,6 +1048,10 @@ function Notice({value,onChange}) {
         <div role="status">{upload && <p className="sp-fine">{upload.name && <strong>{upload.name} · </strong>}{uploadMessages[upload.status]}</p>}</div>
       </div>
       <label htmlFor="sp-notice" className="sp-label">{t("Original notice","मूल सूचना","मूळ सूचना")}</label>
+      <div className="sp-samples">
+        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>editNotice(notices[0])}>{t("Sample 1: UG Scholarship","नमूना 1: स्नातक छात्रवृत्ति","नमुना १: पदवी शिष्यवृत्ती")}</button>
+        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={()=>editNotice(notices[1])}>{t("Sample 2: Maharashtra CAP","नमूना 2: महाराष्ट्र CAP","नमुना २: महाराष्ट्र CAP")}</button>
+      </div>
       <textarea id="sp-notice" rows={12} value={value} placeholder={t("Paste the notice text here…","सूचना का पाठ यहाँ चिपकाएँ…","सूचनेचा मजकूर इथे पेस्ट करा…")} onChange={e=>editNotice(e.target.value)}/>
       {value && <button type="button" className="sp-text" onClick={()=>editNotice("")}>{t("Clear notice","सूचना हटाएँ","सूचना साफ करा")}</button>}
       </section>
@@ -1127,8 +1157,10 @@ function Workspace({book,change,temporary}) {
   const header=useRef(null), feed=useRef(null), mainRef=useRef(null), demoTimer=useRef(null), scrollFrame=useRef(null);
   useEffect(()=>{
     const old=document.title;
+    const oldLang=document.documentElement.lang;
     document.title="SetuPath · "+t("Student opportunities","विद्यार्थियों के लिए अवसर","विद्यार्थ्यांसाठी संधी");
-    return ()=>{document.title=old;};
+    document.documentElement.lang=lang;
+    return ()=>{document.title=old; document.documentElement.lang=oldLang;};
   },[lang]);
   useEffect(()=>{
     let cancelled=false;
@@ -1332,26 +1364,26 @@ function Workspace({book,change,temporary}) {
     <style>{styles}</style>
     <a href="#sp-main" className="sp-skip-link">{t("Skip to main content","मुख्य सामग्री पर जाएँ","मुख्य मजकुरावर जा")}</a>
     <header className="sp-header" ref={header}><div className="sp-wrap sp-top">
-      <a href="./" className="sp-brand flex items-center"><span className="sp-brand-symbol"><GraduationCap size={27} strokeWidth={1.8}/></span><div>
+      <a href="./" className="sp-brand flex items-center"><span className="sp-brand-symbol"><GraduationCap size={27} strokeWidth={1.8} aria-hidden="true"/></span><div>
         <strong>Setu<span>Path</span></strong><small>{t("Verified Opportunities & Plain-Language Guide","सत्यापित अवसर और सरल भाषा में मार्गदर्शन","पडताळलेल्या संधी व सोप्या भाषेत मार्गदर्शन")}</small>
       </div></a>
       <div className="sp-controls flex flex-wrap items-center"><LanguageSwitch lang={lang} change={setLang}/>
-        <button className="sp-lite-switch" aria-pressed={lite} onClick={()=>change(b=>({...b,lite:!b.lite}))}><Zap/>{t("Lite Mode (2G)","हल्का मोड (2G)","हलका मोड (2G)")}<span className="sp-switch" aria-hidden="true"/></button>
+        <button className="sp-lite-switch" aria-pressed={lite} onClick={()=>change(b=>({...b,lite:!b.lite}))}><Zap aria-hidden="true"/>{t("Lite Mode (2G)","हल्का मोड (2G)","हलका मोड (2G)")}<span className="sp-switch" aria-hidden="true"/></button>
         <div className="sp-account-controls">
           {user ? (
             <button className="sp-btn sp-btn-secondary sp-account-pill" onClick={()=>navigate("profile")}>
-              <User size={15}/>
+              <User size={15} aria-hidden="true"/>
               <span>{profileMeta.name.trim() || user.user_metadata?.full_name || user.email}</span>
             </button>
-          ) : (
+          ) : auth.mode !== "offline" ? (
             <button className="sp-btn sp-btn-primary sp-header-auth-btn" onClick={()=>setAuthModal({open:true,tab:"signin"})}>
-              <LogIn size={15}/>
+              <LogIn size={15} aria-hidden="true"/>
               <span>{signInLabel[lang]}</span>
             </button>
-          )}
+          ) : null}
         </div>
       </div></div>
-      <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
+      <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon aria-hidden="true"/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
     </header>
     <main id="sp-main" ref={mainRef} className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
       {lite&&<p className="sp-status" role="status"><Zap/>{t("Low-Bandwidth View Active — live external API auto-sync paused to save data","कम बैंडविड्थ दृश्य चालू — डेटा बचाने के लिए लाइव फ़ीड रुका है","कमी बँडविड्थ दृश्य सुरू — डेटा वाचवण्यासाठी थेट सिंक थांबवले आहे")}</p>}
@@ -1430,7 +1462,7 @@ function Workspace({book,change,temporary}) {
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
       {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} lastRemoved={lastRemoved} undoRemove={()=>{if(!lastRemoved) return; const {id,snapshot}=lastRemoved; updateItem(id,()=>snapshot); setLastRemoved(null);}} remove={(id,title)=>{const snapshot=tracked[id]; if(snapshot) setLastRemoved({id,title,snapshot}); updateItem(id,()=>emptyItem);}} browse={()=>navigate("discover")}/>}
       {tab==="profile"&&<>
-        <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
+        <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} lang={lang} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
         <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}
           toggleDoc={id=>change(b=>({...b,readyDocs:b.readyDocs.includes(id)?b.readyDocs.filter(d=>d!==id):[...b.readyDocs,id]}))}
           onSaveProfile={handleSaveProfile}
@@ -1441,7 +1473,7 @@ function Workspace({book,change,temporary}) {
     </div></main>
     <footer className="sp-footer"><div className="sp-wrap"><strong className="sp-footer-gold">SetuPath · PS 06</strong> <span>{t("Free for Students | Institutional SaaS Ready for Colleges & NGOs • Optional account backups","विद्यार्थियों के लिए निःशुल्क | कॉलेज और गैर-सरकारी संगठनों के लिए संस्थागत सेवा • वैकल्पिक खाता बैकअप","विद्यार्थ्यांसाठी मोफत | महाविद्यालये व स्वयंसेवी संस्थांसाठी संस्थात्मक सेवा • ऐच्छिक खाते बॅकअप")}</span></div></footer>
     {guide&&<Guide o={guide} docs={tracked[guide.id]?.docs||[]} readyDocs={readyDocs} toggle={id=>updateItem(guide.id,v=>({...v,docs:v.docs.includes(id)?v.docs.filter(x=>x!==id):[...v.docs,id]}))} close={()=>setGuide(null)} changeLanguage={setLang} lite={lite}/>}
-    <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
+    <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} lang={lang} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
   </div>;
 }
 export default function App() {

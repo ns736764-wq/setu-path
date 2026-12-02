@@ -20,6 +20,7 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db = url && key ? createClient(url, key) : null;
 const LOCAL_TOKEN_KEY = "setupath.local.token.v1";
+const L = (lang, en, hi, mr) => ({ en, hi, mr }[lang] || en);
 
 function GoogleIcon() {
   return (
@@ -60,7 +61,7 @@ async function localFetch(endpoint, options = {}) {
 export function useAccount() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const mode = db ? "supabase" : "local";
+  const mode = db ? "supabase" : import.meta.env.DEV ? "local" : "offline";
 
   useEffect(() => {
     let active = true;
@@ -88,6 +89,11 @@ export function useAccount() {
       };
     }
 
+    if (mode !== "local") {
+      setLoading(false);
+      return;
+    }
+
     const token = window.localStorage.getItem(LOCAL_TOKEN_KEY);
     if (!token) {
       setLoading(false);
@@ -107,7 +113,7 @@ export function useAccount() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [mode]);
 
   const signInWithPassword = useCallback(async ({ email, password }) => {
     if (db) {
@@ -115,6 +121,7 @@ export function useAccount() {
       if (error) throw error;
       return data.user;
     }
+    if (mode !== "local") throw new Error("Cloud account backup is not configured on this deployment.");
     const data = await localFetch("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
@@ -122,7 +129,7 @@ export function useAccount() {
     window.localStorage.setItem(LOCAL_TOKEN_KEY, data.token);
     setUser(data.user);
     return data.user;
-  }, []);
+  }, [mode]);
 
   const signUpWithPassword = useCallback(async ({ email, password, name }) => {
     if (db) {
@@ -137,6 +144,7 @@ export function useAccount() {
       if (error) throw error;
       return { user: data.user, needsConfirmation: !data.session };
     }
+    if (mode !== "local") throw new Error("Cloud account backup is not configured on this deployment.");
     const data = await localFetch("/api/auth/signup", {
       method: "POST",
       body: JSON.stringify({ email, password, name }),
@@ -144,7 +152,7 @@ export function useAccount() {
     window.localStorage.setItem(LOCAL_TOKEN_KEY, data.token);
     setUser(data.user);
     return { user: data.user, needsConfirmation: false };
-  }, []);
+  }, [mode]);
 
   const signInWithGoogle = useCallback(async (localGoogleInfo) => {
     if (db) {
@@ -155,6 +163,7 @@ export function useAccount() {
       if (error) throw error;
       return null;
     }
+    if (mode !== "local") throw new Error("Cloud account backup is not configured on this deployment.");
     const data = await localFetch("/api/auth/google", {
       method: "POST",
       body: JSON.stringify(localGoogleInfo || {}),
@@ -162,7 +171,7 @@ export function useAccount() {
     window.localStorage.setItem(LOCAL_TOKEN_KEY, data.token);
     setUser(data.user);
     return data.user;
-  }, []);
+  }, [mode]);
 
   const resetPassword = useCallback(async (email) => {
     if (db) {
@@ -264,7 +273,8 @@ export function useAccount() {
   };
 }
 
-export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
+export function AuthModal({ open, onClose, auth, initialTab = "signin", lang = "en" }) {
+  const t = (en, hi, mr) => L(lang, en, hi, mr);
   const dialogRef = useRef(null);
   const [modeTab, setModeTab] = useState(initialTab);
   const [email, setEmail] = useState("");
@@ -312,7 +322,11 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
         if (res.needsConfirmation) {
           setStatus({
             type: "success",
-            text: "Account created! Check your inbox to confirm your email, then sign in.",
+            text: t(
+              "Account created! Check your inbox to confirm your email, then sign in.",
+              "खाता बन गया! ईमेल की पुष्टि के लिए अपना इनबॉक्स देखें, फिर साइन इन करें।",
+              "खाते तयार झाले! ईमेल पुष्टीसाठी इनबॉक्स तपासा, नंतर साइन इन करा."
+            ),
           });
         } else {
           onClose();
@@ -356,7 +370,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
 
   async function handleForgotPassword() {
     if (!email.trim()) {
-      setStatus({ type: "error", text: "Enter your email address first to reset your password." });
+      setStatus({ type: "error", text: t("Enter your email address first to reset your password.", "पासवर्ड रीसेट करने के लिए पहले अपना ईमेल दर्ज करें।", "पासवर्ड रीसेट करण्यासाठी आधी ईमेल टाका.") });
       return;
     }
     setBusy(true);
@@ -387,21 +401,27 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
       <div className="sp-auth-shell">
         <div className="sp-auth-header">
           <div>
-            <span className="sp-auth-kicker">SetuPath Account</span>
+            <span className="sp-auth-kicker">{t("SetuPath Account", "सेतुपाथ खाता", "सेतुपाथ खाते")}</span>
             <h2 id="sp-auth-title">
-              {modeTab === "signin" ? "Sign in to your account" : "Create your student account"}
+              {modeTab === "signin"
+                ? t("Sign in to your account", "अपने खाते में साइन इन करें", "तुमच्या खात्यात साइन इन करा")
+                : t("Create your student account", "अपना विद्यार्थी खाता बनाएँ", "तुमचे विद्यार्थी खाते तयार करा")}
             </h2>
             <p className="sp-muted">
-              Save your eligibility profile, document wallet, and checklists across devices.
+              {t(
+                "Save your eligibility profile, document wallet, and checklists across devices.",
+                "अपनी पात्रता प्रोफ़ाइल, दस्तावेज़ वॉलेट और सूचियाँ सभी डिवाइस पर सहेजें।",
+                "तुमची पात्रता प्रोफाइल, कागदपत्र वॉलेट आणि याद्या सर्व डिव्हाइसवर जतन करा."
+              )}
             </p>
           </div>
           <button
             type="button"
             className="sp-btn sp-btn-ghost sp-icon-btn"
             onClick={onClose}
-            aria-label="Close sign in dialog"
+            aria-label={t("Close sign in dialog", "साइन इन संवाद बंद करें", "साइन इन संवाद बंद करा")}
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -410,10 +430,10 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
             type="button"
             className="sp-btn sp-btn-google sp-btn-lg"
             onClick={handleGoogleClick}
-            disabled={busy}
+            disabled={busy || auth.mode === "offline"}
           >
             <GoogleIcon />
-            <span>Continue with Google</span>
+            <span>{t("Continue with Google", "Google से जारी रखें", "Google ने पुढे जा")}</span>
           </button>
 
           {googlePrompt && auth.mode === "local" && (
@@ -458,10 +478,10 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
           )}
 
           <div className="sp-auth-divider" role="separator">
-            <span>or use email &amp; password</span>
+            <span>{t("or use email & password", "या ईमेल और पासवर्ड का उपयोग करें", "किंवा ईमेल आणि पासवर्ड वापरा")}</span>
           </div>
 
-          <div className="sp-auth-tabs" role="tablist" aria-label="Authentication mode">
+          <div className="sp-auth-tabs" role="tablist" aria-label={t("Authentication mode", "प्रमाणीकरण प्रकार", "प्रमाणीकरण प्रकार")}>
             <button
               type="button"
               role="tab"
@@ -472,8 +492,8 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                 setStatus({ type: "", text: "" });
               }}
             >
-              <LogIn size={15} />
-              Sign In
+              <LogIn size={15} aria-hidden="true" />
+              {t("Sign In", "साइन इन करें", "साइन इन करा")}
             </button>
             <button
               type="button"
@@ -485,15 +505,15 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                 setStatus({ type: "", text: "" });
               }}
             >
-              <UserPlus size={15} />
-              Create Account
+              <UserPlus size={15} aria-hidden="true" />
+              {t("Create Account", "खाता बनाएँ", "खाते तयार करा")}
             </button>
           </div>
 
           <form className="sp-auth-form" onSubmit={handleSubmit}>
             {modeTab === "signup" && (
               <label className="sp-field-label">
-                Full Name
+                {t("Full Name", "पूरा नाम", "पूर्ण नाव")}
                 <div className="sp-input-wrap">
                   <User size={16} className="sp-input-icon" aria-hidden="true" />
                   <input
@@ -501,7 +521,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Aarav Sharma"
+                    placeholder={t("e.g. Aarav Sharma", "जैसे: आरव शर्मा", "उदा. आरव शर्मा")}
                     autoComplete="name"
                     maxLength={120}
                   />
@@ -510,7 +530,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
             )}
 
             <label className="sp-field-label">
-              Email Address
+              {t("Email Address", "ईमेल पता", "ईमेल पत्ता")}
               <div className="sp-input-wrap">
                 <Mail size={16} className="sp-input-icon" aria-hidden="true" />
                 <input
@@ -526,7 +546,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
 
             <div className="sp-field-group">
               <div className="sp-label-row">
-                <label htmlFor="sp-auth-password" className="sp-field-label">Password</label>
+                <label htmlFor="sp-auth-password" className="sp-field-label">{t("Password", "पासवर्ड", "पासवर्ड")}</label>
                 {modeTab === "signin" && (
                   <button
                     type="button"
@@ -534,7 +554,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                     onClick={handleForgotPassword}
                     disabled={busy}
                   >
-                    Forgot password?
+                    {t("Forgot password?", "पासवर्ड भूल गए?", "पासवर्ड विसरलात?")}
                   </button>
                 )}
               </div>
@@ -547,16 +567,16 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={modeTab === "signup" ? "Minimum 6 characters" : "Enter your password"}
+                  placeholder={modeTab === "signup" ? t("Minimum 6 characters", "कम से कम 6 अक्षर", "किमान ६ अक्षरे") : t("Enter your password", "अपना पासवर्ड दर्ज करें", "तुमचा पासवर्ड टाका")}
                   autoComplete={modeTab === "signin" ? "current-password" : "new-password"}
                 />
                 <button
                   type="button"
                   className="sp-eye-btn"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("Hide password", "पासवर्ड छिपाएँ", "पासवर्ड लपवा") : t("Show password", "पासवर्ड दिखाएँ", "पासवर्ड दाखवा")}
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -570,18 +590,18 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
               </p>
             )}
 
-            <button type="submit" className="sp-btn sp-btn-primary sp-btn-lg" disabled={busy}>
+            <button type="submit" className="sp-btn sp-btn-primary sp-btn-lg" disabled={busy || auth.mode === "offline"}>
               {busy
-                ? "Please wait..."
+                ? t("Please wait...", "कृपया प्रतीक्षा करें...", "कृपया प्रतीक्षा करा...")
                 : modeTab === "signin"
-                ? "Sign In with Password"
-                : "Create Account"}
+                ? t("Sign In with Password", "पासवर्ड से साइन इन करें", "पासवर्डने साइन इन करा")
+                : t("Create Account", "खाता बनाएँ", "खाते तयार करा")}
             </button>
           </form>
 
           <p className="sp-auth-privacy">
             <ShieldCheck size={15} aria-hidden="true" />
-            <span>Your profile and checklists automatically sync when signed in.</span>
+            <span>{t("Your profile and checklists automatically sync when signed in.", "साइन इन होने पर आपकी प्रोफ़ाइल और सूचियाँ स्वतः सिंक हो जाती हैं।", "साइन इन केल्यावर तुमची प्रोफाइल आणि याद्या आपोआप सिंक होतात.")}</span>
           </p>
         </div>
       </div>
@@ -589,8 +609,9 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
   );
 }
 
-export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth }) {
+export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth, lang = "en" }) {
   const { user } = auth;
+  const t = (en, hi, mr) => L(lang, en, hi, mr);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [area, setArea] = useState("");
@@ -602,7 +623,7 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
       const msg = await action();
       if (msg) setMessage(msg);
     } catch (e) {
-      setMessage(e?.message || "Something went wrong.");
+      setMessage(e?.message || t("Something went wrong.", "कुछ गड़बड़ हुई।", "काहीतरी चूक झाली."));
     } finally {
       setBusy(false);
     }
@@ -610,9 +631,9 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
 
   async function load() {
     const res = await auth.loadProfile();
-    if (!res?.notebook) return "No saved profile in your account yet.";
+    if (!res?.notebook) return t("No saved profile in your account yet.", "आपके खाते में अभी कोई सहेजी गई प्रोफ़ाइल नहीं है।", "तुमच्या खात्यात अद्याप कोणतीही जतन केलेली प्रोफाइल नाही.");
     restore(res.notebook);
-    return "Saved profile restored to this device.";
+    return t("Saved profile restored to this device.", "सहेजी गई प्रोफ़ाइल इस डिवाइस पर वापस आ गई।", "जतन केलेली प्रोफाइल या डिव्हाइसवर परत आली.");
   }
 
   async function report(remove) {
@@ -625,14 +646,16 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
       interviewed: rows.filter((x) => x.interviewed).length,
       selected: rows.filter((x) => x.stage === "selected").length,
     });
-    return remove ? "Participation report withdrawn." : "Participation totals shared.";
+    return remove
+      ? t("Participation report withdrawn.", "सहभागिता रिपोर्ट वापस ले ली गई।", "सहभाग अहवाल मागे घेतला.")
+      : t("Participation totals shared.", "सहभागिता आंकड़े साझा किए गए।", "सहभाग आकडेवारी शेअर केली.");
   }
 
   const displayName =
     book.profileMeta?.name?.trim() ||
     user?.user_metadata?.full_name ||
     user?.email?.split("@")[0] ||
-    "Student";
+    t("Student", "विद्यार्थी", "विद्यार्थी");
   const initials = displayName
     .split(/\s+/)
     .slice(0, 2)
@@ -646,39 +669,54 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
           <div className="sp-account-guest-copy">
             <span className="sp-account-badge">
               <CloudIcon size={14} aria-hidden="true" />
-              Account &amp; Cloud Backup
+              {t("Account & Cloud Backup", "खाता और क्लाउड बैकअप", "खाते व क्लाउड बॅकअप")}
             </span>
-            <h2 id="sp-account-heading">Sign in to remember your profile everywhere</h2>
+            <h2 id="sp-account-heading">
+              {auth.mode === "offline"
+                ? t("Saved safely on this browser", "इस ब्राउज़र में सुरक्षित सहेजा गया", "या ब्राउझरमध्ये सुरक्षित जतन केले")
+                : t("Sign in to remember your profile everywhere", "हर जगह अपनी प्रोफ़ाइल याद रखने के लिए साइन इन करें", "तुमची प्रोफाइल सर्वत्र लक्षात ठेवण्यासाठी साइन इन करा")}
+            </h2>
             <p className="sp-muted">
-              Use your Google account or email &amp; password so your eligibility details, document
-              wallet, and saved checklists stay backed up and ready whenever you return.
+              {auth.mode === "offline"
+                ? t(
+                    "Your eligibility profile, document wallet, and checklists stay stored locally on this device.",
+                    "आपकी पात्रता प्रोफ़ाइल, दस्तावेज़ वॉलेट और सूचियाँ इसी डिवाइस पर सुरक्षित रहती हैं।",
+                    "तुमची पात्रता प्रोफाइल, कागदपत्र वॉलेट आणि याद्या याच डिव्हाइसवर सुरक्षित राहतात."
+                  )
+                : t(
+                    "Use your Google account or email & password so your eligibility details, document wallet, and saved checklists stay backed up and ready whenever you return.",
+                    "Google खाते या ईमेल-पासवर्ड से साइन इन करें ताकि आपकी पात्रता जानकारी, दस्तावेज़ वॉलेट और सहेजी सूचियाँ हमेशा सुरक्षित रहें।",
+                    "Google खाते किंवा ईमेल-पासवर्ड वापरून साइन इन करा, जेणेकरून तुमची पात्रता माहिती, कागदपत्र वॉलेट आणि जतन याद्या सुरक्षित राहतील."
+                  )}
             </p>
           </div>
-          <div className="sp-account-guest-actions">
-            <button
-              type="button"
-              className="sp-btn sp-btn-primary"
-              onClick={() => onOpenAuth("signin")}
-            >
-              <LogIn size={16} />
-              Sign In
-            </button>
-            <button
-              type="button"
-              className="sp-btn sp-btn-secondary"
-              onClick={() => onOpenAuth("signup")}
-            >
-              <UserPlus size={16} />
-              Create Account
-            </button>
-          </div>
+          {auth.mode !== "offline" && (
+            <div className="sp-account-guest-actions">
+              <button
+                type="button"
+                className="sp-btn sp-btn-primary"
+                onClick={() => onOpenAuth("signin")}
+              >
+                <LogIn size={16} aria-hidden="true" />
+                {t("Sign In", "साइन इन करें", "साइन इन करा")}
+              </button>
+              <button
+                type="button"
+                className="sp-btn sp-btn-secondary"
+                onClick={() => onOpenAuth("signup")}
+              >
+                <UserPlus size={16} aria-hidden="true" />
+                {t("Create Account", "खाता बनाएँ", "खाते तयार करा")}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="sp-account-signedin">
           <div className="sp-account-user-row">
             <div className="sp-account-identity">
               <div className="sp-avatar" aria-hidden="true">
-                {initials || <User size={18} />}
+                {initials || <User size={18} aria-hidden="true" />}
               </div>
               <div>
                 <div className="sp-account-name-line">
@@ -686,10 +724,10 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                   <span className="sp-sync-pill">
                     <CheckCircle2 size={13} aria-hidden="true" />
                     {syncState === "saving"
-                      ? "Saving..."
+                      ? t("Saving...", "सहेजा जा रहा है...", "जतन करत आहे...")
                       : syncState === "error"
-                      ? "Sync issue"
-                      : "Synced"}
+                      ? t("Sync issue", "सिंक समस्या", "सिंक अडचण")
+                      : t("Synced", "सिंक हो गया", "सिंक झाले")}
                   </span>
                 </div>
                 <p className="sp-muted">{user.email}</p>
@@ -703,8 +741,8 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                 disabled={busy}
                 onClick={() => run(onSyncNow)}
               >
-                <RefreshCw size={15} className={syncState === "saving" ? "sp-spin" : ""} />
-                Save &amp; Sync Now
+                <RefreshCw size={15} className={syncState === "saving" ? "sp-spin" : ""} aria-hidden="true" />
+                {t("Save & Sync Now", "अभी सहेजें और सिंक करें", "आता जतन आणि सिंक करा")}
               </button>
               <button
                 type="button"
@@ -712,7 +750,7 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                 disabled={busy}
                 onClick={() => run(load)}
               >
-                Restore Saved Copy
+                {t("Restore Saved Copy", "सहेजी गई प्रति वापस लाएँ", "जतन केलेली प्रत परत आणा")}
               </button>
               <button
                 type="button"
@@ -721,30 +759,37 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                 onClick={() =>
                   run(async () => {
                     await auth.signOut();
-                    return "Signed out. Your local checklist remains on this device.";
+                    return t(
+                      "Signed out. Your local checklist remains on this device.",
+                      "साइन आउट हो गया। आपकी स्थानीय सूची इस डिवाइस पर सुरक्षित है।",
+                      "साइन आउट झाले. तुमची स्थानिक यादी या डिव्हाइसवर कायम राहील."
+                    );
                   })
                 }
               >
-                <LogOut size={15} />
-                Sign Out
+                <LogOut size={15} aria-hidden="true" />
+                {t("Sign Out", "साइन आउट करें", "साइन आउट करा")}
               </button>
             </div>
           </div>
 
           <details className="sp-participation-details">
-            <summary>Optional anonymous participation report</summary>
+            <summary>{t("Optional anonymous participation report", "वैकल्पिक अनाम सहभागिता रिपोर्ट", "ऐच्छिक निनावी सहभाग अहवाल")}</summary>
             <div className="sp-participation-body">
               <p className="sp-muted">
-                Share your selected state and counts of matches shown, applications, interviews, and
-                selections. You can update or withdraw your report anytime.
+                {t(
+                  "Share your selected state and counts of matches shown, applications, interviews, and selections. You can update or withdraw your report anytime.",
+                  "अपना चुना गया राज्य और दिखाए गए अवसर, आवेदन, साक्षात्कार तथा चयन की संख्या साझा करें। आप इसे कभी भी बदल या हटा सकते हैं।",
+                  "तुमचे निवडलेले राज्य आणि दाखवलेल्या संधी, अर्ज, मुलाखती व निवडींची संख्या शेअर करा. हा अहवाल कधीही बदलता किंवा मागे घेता येतो."
+                )}
               </p>
               <div className="sp-participation-controls">
                 <label className="sp-field-label">
-                  Do you consider your area underserved?
+                  {t("Do you consider your area underserved?", "क्या आपके क्षेत्र में सुविधाओं की कमी है?", "तुमचा परिसर सोयीसुविधांपासून वंचित आहे असे वाटते का?")}
                   <select value={area} onChange={(e) => setArea(e.target.value)}>
-                    <option value="">Prefer not to say</option>
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
+                    <option value="">{t("Prefer not to say", "बताना नहीं चाहते", "सांगणे पसंत नाही")}</option>
+                    <option value="yes">{t("Yes", "हाँ", "होय")}</option>
+                    <option value="no">{t("No", "नहीं", "नाही")}</option>
                   </select>
                 </label>
                 <div className="sp-participation-btns">
@@ -754,7 +799,7 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                     disabled={busy}
                     onClick={() => run(() => report(false))}
                   >
-                    Share Totals
+                    {t("Share Totals", "आंकड़े साझा करें", "आकडेवारी शेअर करा")}
                   </button>
                   <button
                     type="button"
@@ -762,7 +807,7 @@ export function Cloud({ auth, book, restore, syncState, onSyncNow, onOpenAuth })
                     disabled={busy}
                     onClick={() => run(() => report(true))}
                   >
-                    Withdraw Report
+                    {t("Withdraw Report", "रिपोर्ट वापस लें", "अहवाल मागे घ्या")}
                   </button>
                 </div>
               </div>

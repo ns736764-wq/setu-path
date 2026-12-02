@@ -150,11 +150,11 @@
     },
     "verifiedDate": "Nov 2026",
     "deadlineDate": "2026-11-30",
-    "status": "closing",
+    "status": "verify",
     "cycleNote": {
-      "en": "2026–27 cycle closing 30 Nov · Verification active",
-      "hi": "2026–27 चक्र 30 नवंबर तक · सत्यापन सक्रिय",
-      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पडताळणी सुरू"
+      "en": "2026–27 student window ended 30 Nov · Institute verification / next cycle",
+      "hi": "2026–27 छात्र आवेदन 30 नवंबर को समाप्त · संस्थान सत्यापन / अगला चक्र देखें",
+      "mr": "२०२६–२७ विद्यार्थी अर्ज ३० नोव्हेंबरला संपले · संस्था पडताळणी / पुढील फेरी तपासा"
     },
     "benefit": {
       "en": "₹50,000/year toward technical degree or diploma",
@@ -218,11 +218,11 @@
     },
     "verifiedDate": "Nov 2026",
     "deadlineDate": "2026-11-30",
-    "status": "closing",
+    "status": "verify",
     "cycleNote": {
-      "en": "2026–27 student window Nov 30 · Institute verification open",
-      "hi": "2026–27 आवेदन 30 नवंबर तक · सत्यापन जारी",
-      "mr": "२०२६–२७ अर्ज ३० नोव्हेंबरपर्यंत · पडताळणी सुरू"
+      "en": "2026–27 student window ended 30 Nov · Institute verification open",
+      "hi": "2026–27 छात्र आवेदन 30 नवंबर को समाप्त · संस्थान सत्यापन जारी",
+      "mr": "२०२६–२७ विद्यार्थी अर्ज ३० नोव्हेंबरला संपले · संस्था पडताळणी सुरू"
     },
     "benefit": {
       "en": "₹12,000–₹20,000/year during regular degree",
@@ -286,11 +286,11 @@
     },
     "verifiedDate": "Nov 2026",
     "deadlineDate": "2026-11-30",
-    "status": "closing",
+    "status": "verify",
     "cycleNote": {
-      "en": "2026–27 batch closing 30 Nov · Check results/next cycle",
-      "hi": "2026–27 बैच 30 नवंबर तक · अगला चक्र देखें",
-      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पुढील फेरी तपासा"
+      "en": "2026–27 batch ended 30 Nov · Check results / next cycle",
+      "hi": "2026–27 बैच 30 नवंबर को समाप्त · परिणाम / अगला चक्र देखें",
+      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरला संपली · निकाल / पुढील फेरी तपासा"
     },
     "benefit": {
       "en": "₹48,000/year (2,000 seats, 50% for girls)",
@@ -422,11 +422,11 @@
     },
     "verifiedDate": "Nov 2026",
     "deadlineDate": "2026-11-30",
-    "status": "closing",
+    "status": "verify",
     "cycleNote": {
-      "en": "2026–27 cycle closing 30 Nov · Check portal",
-      "hi": "2026–27 चक्र 30 नवंबर तक · पोर्टल देखें",
-      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरपर्यंत · पोर्टल तपासा"
+      "en": "2026–27 cycle ended 30 Nov · Check portal for next batch",
+      "hi": "2026–27 चक्र 30 नवंबर को समाप्त · अगले बैच के लिए पोर्टल देखें",
+      "mr": "२०२६–२७ फेरी ३० नोव्हेंबरला संपली · पुढील फेरीसाठी पोर्टल तपासा"
     },
     "benefit": {
       "en": "Up to 80% tuition fee waiver (capped ₹10k–₹12k+)",
