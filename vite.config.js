@@ -70,9 +70,10 @@ function setuPathLiveApiPlugin() {
           res.statusCode = 200;
           res.end(JSON.stringify(payload));
         } catch (err) {
+          console.error("Local live feed fetch failed:", err);
           res.setHeader("Content-Type", "application/json");
           res.statusCode = 500;
-          res.end(JSON.stringify({ error: err?.message || "Failed", items: [], sources: [] }));
+          res.end(JSON.stringify({ error: "Failed to fetch live opportunities", items: [], sources: [] }));
         }
       });
     },

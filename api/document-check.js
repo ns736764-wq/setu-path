@@ -1,3 +1,5 @@
+import { applyApiSecurity } from "../lib/apiSecurity.js";
+
 function validExpiry(expiry) {
   if (expiry == null || expiry === '') return true;
   if (typeof expiry !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry.startsWith('0000-')) return false;
@@ -6,6 +8,7 @@ function validExpiry(expiry) {
 }
 
 export default async function handler(req,res){
+ if(applyApiSecurity(req,res,['POST']))return;
  res.setHeader('Content-Type','application/json');
  res.setHeader('Cache-Control','no-store');
  function reply(code,value){res.statusCode=code;res.end(JSON.stringify(value))}

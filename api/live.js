@@ -1,6 +1,8 @@
 import { fetchLiveOpportunities } from "../lib/liveFeed.js";
+import { applyApiSecurity } from "../lib/apiSecurity.js";
 
 export default async function handler(req, res) {
+  if (applyApiSecurity(req, res, ["GET"])) return;
   res.setHeader("Content-Type", "application/json");
   if (req.method !== "GET") {
     res.statusCode = 405;
@@ -13,11 +15,11 @@ export default async function handler(req, res) {
     res.statusCode = 200;
     res.end(JSON.stringify(payload));
   } catch (err) {
+    console.error("Live feed fetch failed:", err);
     res.setHeader("Cache-Control", "no-store");
     res.statusCode = 500;
     res.end(JSON.stringify({
       error: "Failed to fetch live opportunities",
-      message: err?.message || "Unknown error",
       items: [],
       sources: [],
     }));
