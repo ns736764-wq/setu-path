@@ -283,14 +283,18 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
 
   useEffect(() => {
     const el = dialogRef.current;
-    if (!el) return;
-    if (open && !el.open) {
-      setStatus({ type: "", text: "" });
-      setGooglePrompt(false);
-      el.showModal();
-    } else if (!open && el.open) {
-      el.close();
-    }
+    if (!el || !open) return;
+    const opener = document.activeElement;
+    const oldOverflow = document.body.style.overflow;
+    setStatus({ type: "", text: "" });
+    setGooglePrompt(false);
+    if (!el.open) el.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      if (el.open) el.close();
+      document.body.style.overflow = oldOverflow;
+      opener?.focus?.({ preventScroll: true });
+    };
   }, [open]);
 
   if (!open) return null;
@@ -520,9 +524,9 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
               </div>
             </label>
 
-            <label className="sp-field-label">
-              <span className="sp-label-row">
-                <span>Password</span>
+            <div className="sp-field-group">
+              <div className="sp-label-row">
+                <label htmlFor="sp-auth-password" className="sp-field-label">Password</label>
                 {modeTab === "signin" && (
                   <button
                     type="button"
@@ -533,10 +537,11 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                     Forgot password?
                   </button>
                 )}
-              </span>
-              <div className="sp-input-wrap">
+              </div>
+              <div className="sp-input-wrap" style={{ marginTop: 0 }}>
                 <KeyRound size={16} className="sp-input-icon" aria-hidden="true" />
                 <input
+                  id="sp-auth-password"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -554,7 +559,7 @@ export function AuthModal({ open, onClose, auth, initialTab = "signin" }) {
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-            </label>
+            </div>
 
             {status.text && (
               <p

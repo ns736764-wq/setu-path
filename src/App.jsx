@@ -272,7 +272,7 @@ function due(o,lang) {
   return T("Due in " + n + " days", n + " दिन शेष", n + " दिवस शिल्लक")[lang];
 }
 function dateLabel(o,lang) {
-  if (!o.deadlineDate || !o.isLive) return T("Check deadline on source","स्रोत पर अंतिम तिथि देखें","स्रोतावर अंतिम तारीख तपासा")[lang];
+  if (!o.deadlineDate) return T("Check deadline on source","स्रोत पर अंतिम तिथि देखें","स्रोतावर अंतिम तारीख तपासा")[lang];
   return new Intl.DateTimeFormat(locale[lang], {dateStyle:"medium", timeZone:"UTC"}).format(new Date(o.deadlineDate+"T00:00:00Z"));
 }
 const warnDate = T("Verified snapshot. Confirm final cutoff dates on the official portal.", "सत्यापित विवरण। अंतिम तिथि की पुष्टि आधिकारिक पोर्टल पर करें।", "पडताळलेली माहिती. अंतिम तारखेची खात्री अधिकृत पोर्टलवर करा.");
@@ -426,49 +426,306 @@ function LanguageSwitch({lang,change}) {
     {Object.entries(languages).map(([code,name])=><button key={code} lang={code} aria-pressed={code===lang} onClick={()=>change(code)}>{name}</button>)}
   </div>;
 }
+const VOICE_BAR_COUNT = 18;
+const VOICE_INITIAL_WAIT_MS = 9000;
+const VOICE_SILENCE_GRACE_MS = 3200;
+
 function Voice({apply, lite, revision}) {
   const lang = useContext(Language), t = useText();
   const [message,setMessage] = useState(""), [active,setActive] = useState(false);
   const [transcript,setTranscript] = useState(false);
-  const rec = useRef(null), timer = useRef(null);
-  const unavailable = t("Microphone unavailable. Use the filters below.","माइक्रोफ़ोन उपलब्ध नहीं है। नमूना आवाज़ या नीचे दिए फ़िल्टर चुनें।","मायक्रोफोन उपलब्ध नाही. नमुना आवाज किंवा खालील पर्याय वापरा.");
-  function stop() {
+  const [liveText,setLiveText] = useState("");
+  const [speaking,setSpeaking] = useState(false);
+  const rec = useRef(null), initialTimer = useRef(null), silenceTimer = useRef(null), restartTimer = useRef(null);
+  const sessionRef = useRef(0), activeRef = useRef(false), fatalErrorRef = useRef(false);
+  const finalTextRef = useRef(""), latestTextRef = useRef("");
+  const streamRef = useRef(null), audioCtxRef = useRef(null), analyserRef = useRef(null), rafRef = useRef(null);
+  const speechBoostRef = useRef(0), barElsRef = useRef([]), barLevelsRef = useRef(new Float32Array(VOICE_BAR_COUNT).fill(0.2));
+  const unavailable = t("Microphone unavailable. Use the filters below.","माइक्रोफ़ोन उपलब्ध नहीं है। नीचे दिए फ़िल्टर चुनें।","मायक्रोफोन उपलब्ध नाही. खालील पर्याय वापरा.");
+  const permissionDenied = t("Microphone permission blocked. Allow mic access or use the filters below.","माइक्रोफ़ोन अनुमति बंद है। अनुमति दें या नीचे दिए फ़िल्टर चुनें।","मायक्रोफोन परवानगी नाकारली आहे. परवानगी द्या किंवा खालील पर्याय वापरा.");
+
+  function clearTimers() {
+    clearTimeout(initialTimer.current);
+    clearTimeout(silenceTimer.current);
+    clearTimeout(restartTimer.current);
+    initialTimer.current = null;
+    silenceTimer.current = null;
+    restartTimer.current = null;
+  }
+
+  function stopAudioVisualizer() {
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    analyserRef.current = null;
+    const ctx = audioCtxRef.current;
+    audioCtxRef.current = null;
+    if (ctx && ctx.state !== "closed") {
+      try { ctx.close(); } catch { /* Ignore close errors. */ }
+    }
+    const stream = streamRef.current;
+    streamRef.current = null;
+    if (stream) {
+      stream.getTracks().forEach(track => { try { track.stop(); } catch { /* Ignore stop errors. */ } });
+    }
+    barLevelsRef.current.fill(0.2);
+    setSpeaking(false);
+  }
+
+  function stopRecognition() {
     const r = rec.current;
     rec.current = null;
-    if (r) { r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch { /* Already stopped. */ } }
-    clearTimeout(timer.current);
+    if (r) {
+      r.onresult = r.onend = r.onerror = r.onspeechstart = r.onsoundstart = null;
+      try { r.abort(); } catch { /* Already stopped. */ }
+    }
   }
+
+  function stop() {
+    sessionRef.current += 1;
+    activeRef.current = false;
+    clearTimers();
+    stopRecognition();
+    stopAudioVisualizer();
+  }
+
+  function startWaveLoop(sessionId) {
+    cancelAnimationFrame(rafRef.current);
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (lite || reduced) return;
+    let freqBuf = null;
+    const step = now => {
+      if (sessionRef.current !== sessionId || !activeRef.current) return;
+      const analyser = analyserRef.current;
+      let energy = 0;
+      if (analyser) {
+        if (!freqBuf || freqBuf.length !== analyser.frequencyBinCount) freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(freqBuf);
+        const startBin = 2;
+        const endBin = Math.min(freqBuf.length, 46);
+        let sum = 0;
+        for (let i = startBin; i < endBin; i++) sum += freqBuf[i];
+        const avg = sum / Math.max(1, endBin - startBin) / 255;
+        energy = Math.max(0, Math.min(1, (avg - 0.045) * 3.1));
+      } else {
+        const sinceSpeech = now - speechBoostRef.current;
+        if (sinceSpeech < 520) {
+          energy = 0.45 + 0.42 * Math.abs(Math.sin(now * 0.015));
+        }
+      }
+      const isHotNow = energy > 0.14 || (now - speechBoostRef.current) < 420;
+      setSpeaking(prev => prev === isHotNow ? prev : isHotNow);
+      for (let i = 0; i < VOICE_BAR_COUNT; i++) {
+        const centerDist = Math.abs(i - (VOICE_BAR_COUNT - 1) / 2) / ((VOICE_BAR_COUNT - 1) / 2);
+        const bell = 1 - centerDist * 0.48;
+        let band = energy;
+        if (analyser && freqBuf) {
+          const bin = Math.min(freqBuf.length - 1, 2 + Math.floor(i * 2.1));
+          const localVal = Math.max(0, Math.min(1, (freqBuf[bin] / 255 - 0.04) * 2.7));
+          band = energy * 0.45 + localVal * 0.55;
+        } else if (energy > 0.1) {
+          band = energy * (0.65 + 0.35 * Math.sin(now * 0.018 + i * 0.65));
+        }
+        const idle = 0.2 + 0.08 * Math.sin(now * 0.004 + i * 0.5);
+        const target = Math.max(0.18, Math.min(1, (idle + band * 0.85) * bell));
+        const smoothed = barLevelsRef.current[i] + (target - barLevelsRef.current[i]) * 0.34;
+        barLevelsRef.current[i] = smoothed;
+        const el = barElsRef.current[i];
+        if (el) {
+          el.style.transform = `scaleY(${smoothed.toFixed(3)})`;
+          el.classList.toggle("is-hot", smoothed > 0.52);
+        }
+      }
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+  }
+
+  async function initMicAnalyser(sessionId) {
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (lite || reduced || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (sessionRef.current !== sessionId || !activeRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+      if (sessionRef.current !== sessionId || !activeRef.current) return;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.72;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+    } catch {
+      // Fallback wave animation driven by speech events keeps working without AnalyserNode.
+    }
+  }
+
+  function finalizeSession(reason = "done") {
+    const spoken = latestTextRef.current.trim();
+    stop();
+    setActive(false);
+    setLiveText("");
+    if (spoken) {
+      const patch = voiceFields(spoken);
+      setTranscript(true);
+      if (Object.keys(patch.fields).length || patch.gender) {
+        apply(patch, false);
+        setMessage(t(
+          "Filters updated from voice. Review below and tap Apply filters.",
+          "आवाज़ से फ़िल्टर भर दिए गए हैं। नीचे जाँचें और फ़िल्टर लागू करें।",
+          "आवाजावरून पर्याय भरले आहेत. खाली तपासा आणि निवड लागू करा."
+        ));
+      } else {
+        setMessage(t(
+          `Heard "${spoken}" — try mentioning course, state, or income.`,
+          `"${spoken}" सुना — कृपया कक्षा, राज्य या आय बताएँ।`,
+          `"${spoken}" ऐकले — कृपया शिक्षण, राज्य किंवा उत्पन्न सांगा.`
+        ));
+      }
+      return;
+    }
+    if (reason === "timeout") {
+      setMessage(t(
+        "Didn't catch anything. Tap Fill by Voice and try again.",
+        "आवाज़ स्पष्ट नहीं सुनाई दी। बोलकर भरें पर फिर टैप करें।",
+        "आवाज ऐकू आला नाही. बोलून भरा वर पुन्हा टॅप करा."
+      ));
+    } else if (reason === "manual") {
+      setMessage("");
+    }
+  }
+
+  function scheduleSilenceClose(sessionId) {
+    clearTimeout(initialTimer.current);
+    initialTimer.current = null;
+    clearTimeout(silenceTimer.current);
+    silenceTimer.current = setTimeout(() => {
+      if (sessionRef.current === sessionId && activeRef.current) {
+        finalizeSession("silence");
+      }
+    }, VOICE_SILENCE_GRACE_MS);
+  }
+
+  function attachRecognition(Ctor, sessionId) {
+    const r = new Ctor();
+    rec.current = r;
+    r.lang = locale[lang];
+    r.interimResults = true;
+    r.continuous = true;
+    r.onresult = event => {
+      if (sessionRef.current !== sessionId || rec.current !== r) return;
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const chunk = event.results[i]?.[0]?.transcript || "";
+        if (event.results[i].isFinal) {
+          finalTextRef.current = (finalTextRef.current + " " + chunk).trim();
+        } else {
+          interim = (interim + " " + chunk).trim();
+        }
+      }
+      const combined = (finalTextRef.current + " " + interim).trim();
+      latestTextRef.current = combined;
+      setLiveText(combined);
+      speechBoostRef.current = performance.now();
+      if (combined) scheduleSilenceClose(sessionId);
+    };
+    r.onsoundstart = r.onspeechstart = () => {
+      if (sessionRef.current !== sessionId || rec.current !== r) return;
+      speechBoostRef.current = performance.now();
+      if (latestTextRef.current) scheduleSilenceClose(sessionId);
+    };
+    r.onerror = event => {
+      if (sessionRef.current !== sessionId || rec.current !== r) return;
+      const err = event?.error;
+      if (err === "no-speech" || err === "aborted") return;
+      fatalErrorRef.current = true;
+      stop();
+      setActive(false);
+      setLiveText("");
+      setMessage(err === "not-allowed" || err === "service-not-allowed" ? permissionDenied : unavailable);
+    };
+    r.onend = () => {
+      if (sessionRef.current !== sessionId || rec.current !== r) return;
+      rec.current = null;
+      if (!activeRef.current || fatalErrorRef.current) return;
+      // Preserve any interim words captured before the engine paused, then keep listening.
+      finalTextRef.current = latestTextRef.current;
+      clearTimeout(restartTimer.current);
+      restartTimer.current = setTimeout(() => {
+        if (sessionRef.current !== sessionId || !activeRef.current) return;
+        try {
+          attachRecognition(Ctor, sessionId);
+        } catch {
+          finalizeSession("ended");
+        }
+      }, 120);
+    };
+    r.start();
+  }
+
   useEffect(()=>{
-    setMessage(""); setActive(false); setTranscript(false);
+    setMessage(""); setActive(false); setTranscript(false); setLiveText("");
     return stop;
   },[revision,lang]);
+
   function listen() {
-    if (active) { stop(); setActive(false); setMessage(""); return; }
-    stop(); setTranscript(false);
+    if (active) { finalizeSession("manual"); return; }
+    stop();
+    setTranscript(false);
+    setLiveText("");
+    finalTextRef.current = "";
+    latestTextRef.current = "";
+    fatalErrorRef.current = false;
     try {
       const Ctor = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
       if (!Ctor) { setMessage(unavailable); return; }
-      const r = new Ctor(); rec.current = r;
-      r.lang = locale[lang]; r.interimResults = false; r.continuous = false;
-      r.onresult = event => {
-        if (rec.current !== r) return;
-        const spoken = event.results?.[0]?.[0]?.transcript || "";
-        const patch = voiceFields(spoken);
-        if (Object.keys(patch.fields).length || patch.gender) {
-          apply(patch,false);
-          setMessage(t("Filters updated. Review your selections below.","फ़िल्टर बदल गए हैं। नीचे अपने विकल्प जाँचें।","पर्याय बदलले आहेत. खाली निवड तपासा."));
-        } else setMessage(t("No filter recognised. Use the filters below.","कोई फ़िल्टर पहचाना नहीं गया। नमूना या नीचे के विकल्प चुनें।","कोणताही पर्याय ओळखता आला नाही. नमुना किंवा खालील पर्याय वापरा."));
-      };
-      r.onerror = ()=>{ if (rec.current===r) { setMessage(unavailable); setActive(false); } };
-      r.onend = ()=>{ if (rec.current===r) { rec.current=null; setActive(false); } };
-      setMessage(""); r.start(); setActive(true);
-    } catch { stop(); setActive(false); setMessage(unavailable); }
+      const sessionId = ++sessionRef.current;
+      activeRef.current = true;
+      setActive(true);
+      setMessage("");
+      attachRecognition(Ctor, sessionId);
+      initMicAnalyser(sessionId);
+      startWaveLoop(sessionId);
+      initialTimer.current = setTimeout(() => {
+        if (sessionRef.current === sessionId && activeRef.current && !latestTextRef.current) {
+          finalizeSession("timeout");
+        }
+      }, VOICE_INITIAL_WAIT_MS);
+    } catch {
+      stop(); setActive(false); setLiveText(""); setMessage(unavailable);
+    }
   }
+
   return <div className="sp-voice">
     <div className="sp-voice-buttons">
-      <button className="sp-small sp-voice-main" onClick={listen} aria-pressed={active}>{active?<MicOff/>:<Mic/>}{active?t("Stop listening","सुनना बंद करें","ऐकणे थांबवा"):t("Fill by Voice","बोलकर भरें","बोलून भरा")}</button>
+      <button type="button" className={"sp-small sp-voice-main"+(active?" is-listening":"")} onClick={listen} aria-pressed={active}>
+        {active?<MicOff/>:<Mic/>}
+        {active?t("Stop listening","सुनना बंद करें","ऐकणे थांबवा"):t("Fill by Voice","बोलकर भरें","बोलून भरा")}
+      </button>
     </div>
-    <div role="status" aria-live="polite">{message && <p className={"sp-voice-note "+(transcript&&!lite?"sp-transcript":"")}>{message}</p>}</div>
+    {active && <div className="sp-voice-wave-box" aria-live="polite">
+      {!lite && <div className="sp-voice-bars" aria-hidden="true">
+        {Array.from({length:VOICE_BAR_COUNT},(_,i)=><span key={i} className="sp-voice-bar" ref={el=>{barElsRef.current[i]=el;}}/>)}
+      </div>}
+      <div className="sp-voice-wave-copy">
+        <span className="sp-voice-wave-status">
+          {speaking
+            ? t("Listening… hearing you","सुन रहे हैं… बोलिए","ऐकत आहोत… बोला")
+            : t("Listening… speak now","सुन रहे हैं… अब बोलें","ऐकत आहोत… आता बोला")}
+        </span>
+        {liveText && <span className="sp-voice-live-text">“{liveText}”</span>}
+      </div>
+    </div>}
+    <div role="status" aria-live="polite">{!active && message && <p className={"sp-voice-note "+(transcript&&!lite?"sp-transcript":"")}>{message}</p>}</div>
   </div>;
 }
 function EligibilityFields({profile,update}) {
@@ -501,7 +758,7 @@ function FirstGenField({checked,update}) {
   const lang=useContext(Language);
   return <label className="sp-check"><input type="checkbox" checked={checked} onChange={e=>update({firstGen:e.target.checked})}/>{firstGenLabel[lang]}</label>;
 }
-function Matcher({profile:applied,gender:appliedGender,onApply,reset,lite,revision}) {
+function Matcher({profile:applied,gender:appliedGender,opportunities,onApply,reset,lite,revision}) {
   const lang=useContext(Language), t=useText();
   const [profile,setDraft]=useState(applied);
   const [gender,setGender]=useState(appliedGender);
@@ -518,6 +775,8 @@ function Matcher({profile:applied,gender:appliedGender,onApply,reset,lite,revisi
       setVoiceGender(spokenGender || "");
     }
   }
+  const previewCount = opportunities.filter(o=>matches(o,profile,gender)).length;
+  const isDirty = gender !== appliedGender || Object.keys(defaults).some(k=>profile[k]!==applied[k]);
   return <section className="sp-panel sp-matcher">
     <div className="sp-matcher-head">
       <div><span className="sp-kicker">{t("30-Second Matcher","30 सेकंड पात्रता","३० सेकंद पात्रता")}</span>
@@ -532,8 +791,10 @@ function Matcher({profile:applied,gender:appliedGender,onApply,reset,lite,revisi
     <div className="sp-filter-foot">
       <FirstGenField checked={profile.firstGen} update={update}/>
       {gender && voiceGender===gender && <span>{t("Voice selection","आवाज़ से चुना गया","आवाजावरून निवडले")} · {genders[gender][lang]}</span>}
-      <button className="sp-text" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button>
-      <button className="sp-primary" onClick={()=>onApply(profile,gender)}>{t("Apply filters","फ़िल्टर लागू करें","निवड लागू करा")}</button>
+      <div className="sp-filter-actions">
+        <button type="button" className="sp-text" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button>
+        <button type="button" className={"sp-primary"+(isDirty?" sp-apply-pending":"")} onClick={()=>onApply(profile,gender)}>{t("Apply filters","फ़िल्टर लागू करें","निवड लागू करा")} ({previewCount})</button>
+      </div>
     </div>
   </section>;
 }
@@ -627,7 +888,7 @@ function Guide({o,docs,readyDocs,toggle,close,changeLanguage,lite}) {
   return <dialog ref={dialog} className={"sp-dialog "+(lite?"sp-lite":"")} aria-labelledby="sp-guide-title" onCancel={e=>{e.preventDefault();close();}} onClick={e=>dismissBackdrop(e,close)}>
     <div className="sp-dialog-top"><LanguageSwitch lang={lang} change={changeLanguage}/><button className="sp-icon" onClick={close} autoFocus aria-label={t("Close guide","मार्गदर्शिका बंद करें","मार्गदर्शक बंद करा")}><X/></button></div>
     <div className="sp-dialog-body"><Category o={o}/><h2 id="sp-guide-title">{o.name[lang]}</h2><Source o={o}/>
-      <p className="sp-muted">{o.cycleNote ? o.cycleNote[lang] : t("Closing / cycle","अंतिम तारीख","अंतिम तारीख")} · {dateLabel(o,lang)}. {warnDate[lang]}</p>
+      <p className="sp-muted">{o.cycleNote ? o.cycleNote[lang] : t("Closing / cycle","अंतिम तारीख","अंतिम तारीख")+" · "+dateLabel(o,lang)}. {warnDate[lang]}</p>
       <section><h3>{t("Am I eligible?","क्या मैं पात्र हूँ?","मी पात्र आहे का?")}</h3><ul>{o.eligibilityBullets[lang].map(s=><li key={s}>{s}</li>)}</ul></section>
       <section><h3>{t("What do I get?","मुझे क्या मिलेगा?","मला काय मिळेल?")}</h3><p>{o.benefit[lang]}</p></section>
       <section><h3>{t("Document checklist","दस्तावेज़ों की सूची","कागदपत्रांची यादी")}</h3><DocumentProgress o={o} docs={docs} readyDocs={readyDocs}/>
@@ -651,23 +912,47 @@ function DocumentReview({opportunity,ready}) {
   const lang=useContext(Language), t=useText();
   const [expiry,setExpiry]=useState(""),[readable,setReadable]=useState(false),[result,setResult]=useState("");
   async function check(){
-    try{const response=await fetch("/api/document-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:opportunity.documents.map(d=>d.id),ready,expiry,readable})});
-    if(!response.ok)throw Error(); const data=await response.json();
-    setResult([data.missing.length+" missing documents",data.expired?"Certificate has expired":expiry?"Date is current":"Expiry date unspecified",data.readable?"Text marked readable":"Check that all text is readable"].join(" · "));
-    }catch{setResult("Document check unavailable. Please try again.")}
+    const formatSummary = (missingCount, expired) => [
+      t(missingCount+" missing documents",missingCount+" दस्तावेज़ शेष",missingCount+" कागदपत्रे बाकी"),
+      expired
+        ? t("Certificate has expired","प्रमाणपत्र की अवधि समाप्त हो चुकी है","प्रमाणपत्राची मुदत संपली आहे")
+        : expiry
+          ? t("Date is current","तारीख मान्य है","तारीख वैध आहे")
+          : t("Expiry date unspecified","समाप्ति तिथि दर्ज नहीं","मुदत समाप्ती तारीख नाही"),
+      readable
+        ? t("Text marked readable","दस्तावेज़ स्पष्ट पठनीय चिह्नित","मजकूर स्पष्ट वाचता येतो")
+        : t("Check that all text is readable","सुनिश्चित करें कि सारा पाठ साफ़ दिखे","सर्व मजकूर स्पष्ट दिसतो का ते तपासा"),
+    ].join(" · ");
+    try{
+      const response=await fetch("/api/document-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({required:opportunity.documents.map(d=>d.id),ready,expiry,readable})});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      setResult(formatSummary(data.missing.length, data.expired));
+    }catch{
+      const missingCount=opportunity.documents.filter(d=>!ready.includes(d.id)).length;
+      const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+      setResult(formatSummary(missingCount, Boolean(expiry && expiry < today)));
+    }
   }
   const [confirmed,setConfirmed]=useState([]);
   const missing=opportunity.documents.filter(doc=>!ready.includes(doc.id));
   const checks=[t("I compared the spelling of my name and my date of birth wherever they appear.","मैंने नाम की वर्तनी और जन्मतिथि का मिलान किया है।","मी नावाचे स्पेलिंग आणि जन्मतारीख जुळते का ते तपासले आहे.")];
   if (opportunity.documents.some(doc=>["income","domicile","caste","admission"].includes(doc.id)))
     checks.push(t("I checked certificate dates against the current official notice.","मैंने प्रमाणपत्र की तारीखें मौजूदा आधिकारिक सूचना से मिलाई हैं।","मी प्रमाणपत्रांच्या तारखा सध्याच्या अधिकृत सूचनेनुसार तपासल्या आहेत."));
-  return <section><details><summary>{t("Check documents before applying","आवेदन से पहले दस्तावेज़ जाँचें","अर्जापूर्वी कागदपत्रे तपासा")}</summary>
+  return <section><details className="sp-doc-review"><summary>{t("Check documents before applying","आवेदन से पहले दस्तावेज़ जाँचें","अर्जापूर्वी कागदपत्रे तपासा")}</summary>
     {missing.length>0 && <p>{t("Still to prepare","अभी तैयार करें","अजून तयार करायचे")} · {missing.map(d=>d.label[lang]).join(", ")}</p>}
     {checks.map((label,i)=><label key={i} className="sp-doc sp-check"><input type="checkbox" checked={confirmed.includes(i)} onChange={()=>setConfirmed(prev=>prev.includes(i)?prev.filter(n=>n!==i):[...prev,i])}/>{label}</label>)}
     {!missing.length && confirmed.length===checks.length && <p role="status">{t("Document self-check complete.","दस्तावेज़ों की स्व-जाँच पूरी हुई।","कागदपत्रांची स्व-तपासणी पूर्ण झाली.")}</p>}
-    <label>Certificate expiry (optional) <input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label>
-    <label><input type="checkbox" checked={readable} onChange={e=>setReadable(e.target.checked)}/> I can read every document clearly</label>
-    <button className="sp-small" onClick={check}>Check readiness</button><p role="status">{result}</p>
+    <div className="sp-doc-review-fields">
+      <label className="sp-field-label">{t("Certificate expiry (optional)","प्रमाणपत्र की समाप्ति तिथि (वैकल्पिक)","प्रमाणपत्र समाप्ती तारीख (ऐच्छिक)")}
+        <input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/>
+      </label>
+      <label className="sp-doc sp-check"><input type="checkbox" checked={readable} onChange={e=>setReadable(e.target.checked)}/>{t("I can read every document clearly","मैं हर दस्तावेज़ को साफ़ पढ़ सकता हूँ","मला प्रत्येक कागदपत्र स्पष्ट वाचता येते")}</label>
+      <div className="sp-doc-review-actions">
+        <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={check}>{t("Check readiness","तैयारी जाँचें","तयारी तपासा")}</button>
+        {result && <p role="status" className="sp-fine" style={{marginTop:0}}>{result}</p>}
+      </div>
+    </div>
   </details></section>;
 }
 function Notice({value,onChange}) {
@@ -743,15 +1028,19 @@ function Notice({value,onChange}) {
     </div>
   </>;
 }
-function Tracker({updateStage,items,tracked,readyDocs,open,remove,browse}) {
+function Tracker({updateStage,items,tracked,readyDocs,open,remove,undoRemove,lastRemoved,browse}) {
   const lang=useContext(Language),t=useText();
   return <><div className="sp-page-heading"><h1>{t("My Checklist","मेरी सूची","माझी यादी")}</h1>
     <p>{t("Saved opportunities and guides you’ve started, nearest deadline first.","सहेजे गए अवसर और शुरू की गई सूचियाँ, सबसे पास की तारीख पहले।","जतन केलेल्या संधी व सुरू केलेल्या याद्या, सर्वांत जवळची तारीख आधी.")}</p></div>
+    {lastRemoved && <div className="sp-undo-bar" role="status">
+      <span>{t("Removed from your checklist: ","सूची से हटाया गया: ","यादीतून काढले: ")}<strong>{lastRemoved.title}</strong></span>
+      <button type="button" className="sp-btn sp-btn-secondary sp-small" onClick={undoRemove}><RotateCcw size={14}/>{t("Undo","पूर्ववत करें","पूर्ववत करा")}</button>
+    </div>}
     {items.length ? <div className="sp-track-list">{[true,false].map(known=>{
       const group=items.filter(o=>Boolean(o.isLive && o.deadlineDate && dayCount(o.deadlineDate)>=0)===known);
       return group.length>0 && <section className="sp-track-group" key={String(known)}><h2 className="sp-track-group-title">{known?t("Upcoming deadlines","आगामी अंतिम तिथियाँ","येणाऱ्या अंतिम तारखा"):t("Confirm deadline with provider","स्रोत पर अंतिम तिथि जाँचें","स्रोतावर अंतिम तारीख तपासा")}</h2>{group.map(o=><article className="sp-panel sp-track" key={o.id}>
       <div className="sp-track-info"><div className="sp-card-meta">{!o.archived&&<Category o={o}/>}<Deadline o={o}/></div><h3>{o.name[lang]}</h3><span className="sp-muted">{dateLabel(o,lang)}</span></div>
-      <div className="sp-track-controls"><label className="sp-field-label">{t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}<select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">{t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")}</option><option value="applied">{t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")}</option><option value="interview">{t("Interview","साक्षात्कार","मुलाखत")}</option><option value="selected">{t("Selected","चयनित","निवड झाली")}</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button className="sp-text" onClick={()=>remove(o.id)}>{t("Remove","हटाएँ","काढा")}</button></div></div>
+      <div className="sp-track-controls"><label className="sp-field-label">{t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}<select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">{t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")}</option><option value="applied">{t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")}</option><option value="interview">{t("Interview","साक्षात्कार","मुलाखत")}</option><option value="selected">{t("Selected","चयनित","निवड झाली")}</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button type="button" className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button type="button" className="sp-btn sp-btn-danger sp-small" onClick={()=>remove(o.id,o.name[lang])}>{t("Remove","हटाएँ","काढा")}</button></div></div>
     </article>)}</section>})}</div> : <div className="sp-panel sp-empty"><Bookmark/><h2>{t("Start your first checklist","अपनी पहली सूची शुरू करें","तुमची पहिली यादी सुरू करा")}</h2><p>{t("Save an opportunity or mark a document ready in its guide.","कोई अवसर सहेजें या उसकी मार्गदर्शिका में एक दस्तावेज़ तैयार चिह्नित करें।","एखादी संधी जतन करा किंवा तिच्या मार्गदर्शकात तयार कागदपत्रावर खूण करा.")}</p><button className="sp-primary" onClick={browse}>{t("Browse Eligible Opportunities","पात्र अवसर देखें","पात्र संधी पाहा")}<ChevronRight/></button></div>}
   </>;
 }
@@ -767,13 +1056,13 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
         <p className="sp-muted">{t("Your selections also update the eligibility matcher in Discover.","आपके विकल्प अवसर खोजने वाले पृष्ठ की पात्रता जाँच में भी लागू होते हैं।","तुमची निवड संधी शोधण्याच्या पानावरील पात्रता तपासणीतही लागू होते.")}</p>
         <div className="sp-fields sp-profile-fields">
           <label>{t("Full name (optional)","पूरा नाम (वैकल्पिक)","पूर्ण नाव (ऐच्छिक)")}
-            <input type="text" value={meta.name} maxLength={120} onChange={e=>updateMeta({name:e.target.value})}/>
+            <input type="text" value={meta.name} maxLength={120} placeholder={t("e.g. Aarav Sharma","जैसे: आरव शर्मा","उदा. आरव शर्मा")} onChange={e=>updateMeta({name:e.target.value})}/>
           </label>
           <label>{t("City / District","शहर / ज़िला","शहर / जिल्हा")}
-            <input type="text" value={meta.city} maxLength={120} onChange={e=>updateMeta({city:e.target.value})}/>
+            <input type="text" value={meta.city} maxLength={120} placeholder={t("e.g. Pune","जैसे: पुणे","उदा. पुणे")} onChange={e=>updateMeta({city:e.target.value})}/>
           </label>
           <label>{t("College / School name","कॉलेज / स्कूल का नाम","महाविद्यालय / शाळेचे नाव")}
-            <input type="text" value={meta.college} maxLength={120} onChange={e=>updateMeta({college:e.target.value})}/>
+            <input type="text" value={meta.college} maxLength={120} placeholder={t("e.g. COEP Technological University","जैसे: कॉलेज का नाम","उदा. महाविद्यालयाचे नाव")} onChange={e=>updateMeta({college:e.target.value})}/>
           </label>
           <label>{t("Category","श्रेणी","प्रवर्ग")}
             <select value={meta.category} onChange={e=>updateMeta({category:e.target.value})}>
@@ -783,7 +1072,7 @@ function StudentProfile({profile,meta,readyDocs,update,updateMeta,changeGender,t
           </label>
           <GenderField gender={meta.gender} change={changeGender}/>
           <label>{t("Previous marks %","पिछली परीक्षा के अंक (%)","मागील परीक्षेचे गुण (%)")}
-            <input type="text" inputMode="decimal" value={meta.marks} maxLength={7} onChange={e=>{
+            <input type="text" inputMode="decimal" value={meta.marks} maxLength={7} placeholder="e.g. 82.5" onChange={e=>{
               const marks=normalize(e.target.value).replace(",",".");
               if(validMarks(marks)) updateMeta({marks});
             }}/>
@@ -819,6 +1108,7 @@ function Workspace({book,change,temporary}) {
   const [authModal,setAuthModal]=useState({open:false,tab:"signin"});
   const [syncState,setSyncState]=useState("idle");
   const [profileSavedNote,setProfileSavedNote]=useState("");
+  const [lastRemoved,setLastRemoved]=useState(null);
   const hydratedUserId=useRef(null), syncTimer=useRef(null), skipNextSync=useRef(false);
   const [revision,setRevision]=useState(0), [highlight,setHighlight]=useState(false);
   const [verifiedFeed,setVerifiedFeed]=useState(fallbackCatalog);
@@ -982,6 +1272,7 @@ function Workspace({book,change,temporary}) {
   const categoryNames={All:labels.All[lang],Scholarship:t("Scholarships","छात्रवृत्तियाँ","शिष्यवृत्त्या"),Internship:cats.Internship[lang]+(lang==="en"?"s":""),Fellowship:t("Fellowships","अध्येतावृत्तियाँ","संशोधनवृत्त्या"),Competition:t("Competitions","प्रतियोगिताएँ","स्पर्धा")};
   return <div className={"sp-app "+(lite?"sp-lite":"")} lang={lang}>
     <style>{styles}</style>
+    <a href="#sp-main" className="sp-skip-link">{t("Skip to main content","मुख्य सामग्री पर जाएँ","मुख्य मजकुरावर जा")}</a>
     <header className="sp-header" ref={header}><div className="sp-wrap sp-top">
       <div className="sp-brand flex items-center"><span className="sp-brand-symbol"><GraduationCap size={27} strokeWidth={1.8}/></span><div>
         <strong>Setu<span>Path</span></strong><small>{t("Verified Opportunities & Plain-Language Guide","सत्यापित अवसर और सरल भाषा में मार्गदर्शन","पडताळलेल्या संधी व सोप्या भाषेत मार्गदर्शन")}</small>
@@ -1004,7 +1295,7 @@ function Workspace({book,change,temporary}) {
       </div></div>
       <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
     </header>
-    <main className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
+    <main id="sp-main" className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
       {lite&&<p className="sp-status" role="status"><Zap/>{t("Low-Bandwidth View Active — live external API auto-sync paused to save data","कम बैंडविड्थ दृश्य चालू — डेटा बचाने के लिए लाइव फ़ीड रुका है","कमी बँडविड्थ दृश्य सुरू — डेटा वाचवण्यासाठी थेट सिंक थांबवले आहे")}</p>}
       {temporary&&<p className="sp-status" role="status"><AlertTriangle/>{t("Browser storage is unavailable. Changes last until this tab closes.","ब्राउज़र में सहेजना उपलब्ध नहीं है। बदलाव इस टैब के बंद होने तक रहेंगे।","ब्राउझरमध्ये जतन करता येत नाही. बदल हा टॅब बंद करेपर्यंत राहतील.")}</p>}
       {tab==="discover"&&<>
@@ -1037,7 +1328,7 @@ function Workspace({book,change,temporary}) {
             </button>
           </div>
         </div>
-        <Matcher key={JSON.stringify([profile,gender,revision])} profile={profile} gender={gender} reset={reset} revision={revision} lite={lite} onApply={(nextProfile,nextGender)=>{
+        <Matcher key={JSON.stringify([profile,gender,revision])} profile={profile} gender={gender} opportunities={sourced} reset={reset} revision={revision} lite={lite} onApply={(nextProfile,nextGender)=>{
           change(b=>({...b,profile:nextProfile,profileMeta:{...b.profileMeta,gender:nextGender}}));
           showMatches(true);
         }}/>
@@ -1072,14 +1363,14 @@ function Workspace({book,change,temporary}) {
           })}</div>:
           <div className="sp-panel sp-empty"><Search/><h3>{t("No opportunities match these filters","इन विकल्पों से कोई अवसर नहीं मिला","या निवडीशी जुळणारी संधी सापडली नाही")}</h3><p>{t("Try a wider income band or search across India.","आय सीमा हटाएँ या पूरे भारत में खोजें।","उत्पन्नाची मर्यादा काढा किंवा संपूर्ण भारतात शोधा.")}</p>
             <div className="sp-samples flex flex-wrap items-center"><button className="sp-primary" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button><button className="sp-small" onClick={()=>setProfile({state:india,income:"any"})}>{t("Broaden income / state","आय और राज्य की सीमा हटाएँ","उत्पन्न व राज्याची मर्यादा काढा")}</button></div></div>}
-          {nearMatches.length>0 && <details className="sp-panel sp-pad"><summary>{t("Near matches","करीबी मिलान","जवळच्या जुळणाऱ्या संधी")} ({nearMatches.length})</summary>
+          {nearMatches.length>0 && <details className="sp-panel sp-pad sp-near-matches"><summary>{t("Near matches","करीबी मिलान","जवळच्या जुळणाऱ्या संधी")} ({nearMatches.length})</summary>
             <p className="sp-muted">{t("One filter differs. Check the listed requirement in the official notice.","एक फ़िल्टर अलग है। आधिकारिक सूचना में दी गई शर्त जाँचें।","एक पर्याय जुळत नाही. अधिकृत सूचनेतील अट तपासा.")}</p>
-            {nearMatches.map(({o,gaps})=><div key={o.id} className="sp-card-actions"><button className="sp-guide-link" onClick={()=>setGuide(o)}>{o.name[lang]}</button><span>{gaps[0](lang)}</span></div>)}
+            {nearMatches.map(({o,gaps})=><div key={o.id} className="sp-card-actions sp-near-match-row"><button type="button" className="sp-guide-link" onClick={()=>setGuide(o)}>{o.name[lang]}</button><span className="sp-near-match-gap">{gaps[0](lang)}</span></div>)}
           </details>}
         </section>
       </>}
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
-      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} remove={id=>updateItem(id,()=>emptyItem)} browse={()=>navigate("discover")}/>}
+      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} lastRemoved={lastRemoved} undoRemove={()=>{if(!lastRemoved) return; const {id,snapshot}=lastRemoved; updateItem(id,()=>snapshot); setLastRemoved(null);}} remove={(id,title)=>{const snapshot=tracked[id]; if(snapshot) setLastRemoved({id,title,snapshot}); updateItem(id,()=>emptyItem);}} browse={()=>navigate("discover")}/>}
       {tab==="profile"&&<>
         <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
         <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}
