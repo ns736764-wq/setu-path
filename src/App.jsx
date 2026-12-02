@@ -816,7 +816,7 @@ function Deadline({o}) {
   const badge = o.isLive ? (o.statusBadge || t("Live","लाइव","थेट")) : t("Portal","पोर्टल","पोर्टल");
   return <span className={"sp-deadline"+(o.status==="closing"?" sp-closing":"")}><Clock size={14}/>{badge} · {due(o,lang)}</span>;
 }
-function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
+function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight,index=0}) {
   const lang=useContext(Language), t=useText();
   const reasons=matchReasons(o,profile,lang,gender);
   const incomeNote = incomeFit(profile,o.maxIncomeLakh) === "partial"
@@ -834,7 +834,7 @@ function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
     <div className="sp-card-actions"><button className="sp-guide-link" onClick={()=>open(o)}>{t("Plain-Language Guide","सरल भाषा में मार्गदर्शिका","सोप्या भाषेत मार्गदर्शक")} →</button>
       <button className="sp-save" aria-pressed={saved} onClick={onSave}>{saved?t("Saved","सहेजा गया","जतन केले"):t("Save","सहेजें","जतन करा")}</button></div>
   </article>;
-  return <article className="sp-panel sp-card flex min-w-0 flex-col">
+  return <article className="sp-panel sp-card sp-reveal flex min-w-0 flex-col" style={{"--i":Math.min(index%6,5)}}>
     <div className="sp-card-meta"><Category o={o}/><Deadline o={o}/></div>
     <h3>{o.name[lang]}</h3><Source o={o}/>
     <p className="sp-benefit">{!lite && <GraduationCap/>}{o.benefit[lang]}</p>
@@ -902,7 +902,7 @@ function Guide({o,docs,readyDocs,toggle,close,changeLanguage,lite}) {
         })}</section>
       <DocumentReview key={o.id} opportunity={o} ready={[...docs,...readyDocs]}/>
       <section><h3>{t("How to apply","आवेदन कैसे करें","अर्ज कसा करावा")}</h3>
-        <ol className="sp-stepper">{o.steps[lang].map((s,idx)=><li key={s}><span className="sp-step-num" aria-hidden="true">{idx+1}</span><span>{s}</span></li>)}</ol>
+        <ol className="sp-stepper">{o.steps[lang].map((s,idx)=><li key={s} style={{"--i":idx}}><span className="sp-step-num" aria-hidden="true">{idx+1}</span><span>{s}</span></li>)}</ol>
       </section>
       <a className="sp-primary" target="_blank" rel="noopener noreferrer" href={o.officialUrl}>{t("Open Official Portal","आधिकारिक पोर्टल खोलें","अधिकृत पोर्टल उघडा")}<ExternalLink/></a>
       <p className="sp-fine">{t("Need help? Share this checklist with your college placement cell or counselor.","मदद चाहिए? यह सूची अपने कॉलेज के प्लेसमेंट प्रकोष्ठ या परामर्शदाता को दिखाएँ।","मदत हवी आहे? ही यादी महाविद्यालयाच्या रोजगार कक्षाला किंवा समुपदेशकाला दाखवा.")}</p>
@@ -1025,7 +1025,7 @@ function Notice({value,onChange}) {
       <textarea id="sp-notice" rows={12} value={value} placeholder={t("Paste the notice text here…","सूचना का पाठ यहाँ चिपकाएँ…","सूचनेचा मजकूर इथे पेस्ट करा…")} onChange={e=>editNotice(e.target.value)}/>
       {value && <button type="button" className="sp-text" onClick={()=>editNotice("")}>{t("Clear notice","सूचना हटाएँ","सूचना साफ करा")}</button>}
       </section>
-      <div aria-live="polite">{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" key={i}><h3>{headings[i]}</h3><ul>{items.map((s,j)=><li key={i+"-"+j}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Upload a document or paste a notice to begin.","शुरू करने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","सुरुवात करण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p>}</div>
+      <div aria-live="polite">{value.trim()?results.map((items,i)=><section className="sp-panel sp-result" style={{"--i":i}} key={i}><h3>{headings[i]}</h3><ul>{items.map((s,j)=><li key={i+"-"+j}>{s}</li>)}</ul></section>):<p className="sp-panel sp-pad">{t("Upload a document or paste a notice to begin.","शुरू करने के लिए फ़ाइल जोड़ें या सूचना चिपकाएँ।","सुरुवात करण्यासाठी फाइल जोडा किंवा सूचना पेस्ट करा.")}</p>}</div>
     </div>
   </>;
 }
@@ -1039,7 +1039,7 @@ function Tracker({updateStage,items,tracked,readyDocs,open,remove,undoRemove,las
     </div>}
     {items.length ? <div className="sp-track-list">{[true,false].map(known=>{
       const group=items.filter(o=>Boolean(o.isLive && o.deadlineDate && dayCount(o.deadlineDate)>=0)===known);
-      return group.length>0 && <section className="sp-track-group" key={String(known)}><h2 className="sp-track-group-title">{known?t("Upcoming deadlines","आगामी अंतिम तिथियाँ","येणाऱ्या अंतिम तारखा"):t("Confirm deadline with provider","स्रोत पर अंतिम तिथि जाँचें","स्रोतावर अंतिम तारीख तपासा")}</h2>{group.map(o=><article className="sp-panel sp-track" key={o.id}>
+      return group.length>0 && <section className="sp-track-group" key={String(known)}><h2 className="sp-track-group-title">{known?t("Upcoming deadlines","आगामी अंतिम तिथियाँ","येणाऱ्या अंतिम तारखा"):t("Confirm deadline with provider","स्रोत पर अंतिम तिथि जाँचें","स्रोतावर अंतिम तारीख तपासा")}</h2>{group.map((o,idx)=><article className="sp-panel sp-track sp-reveal" style={{"--i":Math.min(idx,5)}} key={o.id}>
       <div className="sp-track-info"><div className="sp-card-meta">{!o.archived&&<Category o={o}/>}<Deadline o={o}/></div><h3>{o.name[lang]}</h3><span className="sp-muted">{dateLabel(o,lang)}</span></div>
       <div className="sp-track-controls"><label className="sp-field-label">{t("Application progress (optional)","आवेदन स्थिति (वैकल्पिक)","अर्जाची स्थिती (ऐच्छिक)")}<select value={tracked[o.id].stage||""} onChange={e=>updateStage(o.id,e.target.value)}><option value="">{t("Unreported","रिपोर्ट नहीं किया गया","नोंदवलेले नाही")}</option><option value="applied">{t("Application submitted","आवेदन जमा किया","अर्ज सादर केला")}</option><option value="interview">{t("Interview","साक्षात्कार","मुलाखत")}</option><option value="selected">{t("Selected","चयनित","निवड झाली")}</option></select></label><DocumentProgress o={o} docs={tracked[o.id].docs} readyDocs={readyDocs}/><div className="sp-card-actions"><button type="button" className="sp-guide-link" disabled={o.archived} onClick={()=>open(o)}>{o.archived?t("Listing unavailable","सूची उपलब्ध नहीं","यादी उपलब्ध नाही"):t("Continue Checklist","सूची आगे भरें","यादी पुढे भरा")}<ChevronRight/></button><button type="button" className="sp-btn sp-btn-danger sp-small" onClick={()=>remove(o.id,o.name[lang])}>{t("Remove","हटाएँ","काढा")}</button></div></div>
     </article>)}</section>})}</div> : <div className="sp-panel sp-empty"><Bookmark/><h2>{t("Start your first checklist","अपनी पहली सूची शुरू करें","तुमची पहिली यादी सुरू करा")}</h2><p>{t("Save an opportunity or mark a document ready in its guide.","कोई अवसर सहेजें या उसकी मार्गदर्शिका में एक दस्तावेज़ तैयार चिह्नित करें।","एखादी संधी जतन करा किंवा तिच्या मार्गदर्शकात तयार कागदपत्रावर खूण करा.")}</p><button className="sp-primary" onClick={browse}>{t("Browse Eligible Opportunities","पात्र अवसर देखें","पात्र संधी पाहा")}<ChevronRight/></button></div>}
@@ -1124,7 +1124,7 @@ function Workspace({book,change,temporary}) {
   const [verifiedFeed,setVerifiedFeed]=useState(fallbackCatalog);
   const [liveFeed,setLiveFeed]=useState([]);
   const [liveState,setLiveState]=useState({status:"idle",sources:[],error:null});
-  const header=useRef(null), feed=useRef(null), demoTimer=useRef(null), scrollFrame=useRef(null);
+  const header=useRef(null), feed=useRef(null), mainRef=useRef(null), demoTimer=useRef(null), scrollFrame=useRef(null);
   useEffect(()=>{
     const old=document.title;
     document.title="SetuPath · "+t("Student opportunities","विद्यार्थियों के लिए अवसर","विद्यार्थ्यांसाठी संधी");
@@ -1286,13 +1286,46 @@ function Workspace({book,change,temporary}) {
     ["profile",User,profileTitle[lang]],
   ];
   const categoryNames={All:labels.All[lang],Scholarship:t("Scholarships","छात्रवृत्तियाँ","शिष्यवृत्त्या"),Internship:cats.Internship[lang]+(lang==="en"?"s":""),Fellowship:t("Fellowships","अध्येतावृत्तियाँ","संशोधनवृत्त्या"),Competition:t("Competitions","प्रतियोगिताएँ","स्पर्धा")};
+  useEffect(()=>{
+    const root=mainRef.current;
+    if(!root) return;
+    const targets=[...root.querySelectorAll(".sp-reveal")];
+    if(!targets.length) return;
+    const reduced=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if(lite||reduced||typeof IntersectionObserver==="undefined"){
+      targets.forEach(el=>el.classList.add("is-visible"));
+      return;
+    }
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(entry.isIntersecting){
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      }
+    },{rootMargin:"70px 0px",threshold:0.02});
+    targets.forEach(el=>{
+      if(!el.classList.contains("is-visible")) observer.observe(el);
+    });
+    const frame=requestAnimationFrame(()=>{
+      const vh=window.innerHeight||800;
+      targets.forEach(el=>{
+        const rect=el.getBoundingClientRect();
+        if(rect.top<vh+60){
+          el.classList.add("is-visible");
+          observer.unobserve(el);
+        }
+      });
+    });
+    return ()=>{cancelAnimationFrame(frame); observer.disconnect();};
+  },[tab,cat,sourceMode,shownIds,items.length,lite]);
   if(tab==="home") return <>
     <Landing lang={lang} languages={languages} setLang={setLang} profile={profile} Fields={EligibilityFields}
-      signedIn={Boolean(user)} openAccount={()=>user?navigate("profile"):setAuthModal({open:true,tab:"signin"})}
+      signedIn={Boolean(user)} openAccount={()=>user||auth.mode==="offline"?navigate("profile"):setAuthModal({open:true,tab:"signin"})}
       apply={patch=>{setProfile(patch);setCat(all);setSourceMode("all");showMatches(true);}}/>
     <div className={"sp-app lp-auth-host "+(lite?"sp-lite":"")} lang={lang}>
       <style>{styles}</style>
-      <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
+      <AuthModal open={authModal.open} initialTab={authModal.tab} auth={auth} lang={lang} onClose={()=>setAuthModal(s=>({...s,open:false}))}/>
     </div>
   </>;
   return <div className={"sp-app "+(lite?"sp-lite":"")} lang={lang}>
@@ -1320,7 +1353,7 @@ function Workspace({book,change,temporary}) {
       </div></div>
       <nav className="sp-wrap sp-tabs" aria-label={t("Workspace","कार्यक्षेत्र","कार्यक्षेत्र")}>{tabs.map(([id,Icon,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)}><Icon/>{label}{id==="tracker"&&<span className="sp-count">{items.length}</span>}</button>)}</nav>
     </header>
-    <main id="sp-main" className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
+    <main id="sp-main" ref={mainRef} className="sp-main flex-1"><div className="sp-wrap sp-tab-panel" key={tab}>
       {lite&&<p className="sp-status" role="status"><Zap/>{t("Low-Bandwidth View Active — live external API auto-sync paused to save data","कम बैंडविड्थ दृश्य चालू — डेटा बचाने के लिए लाइव फ़ीड रुका है","कमी बँडविड्थ दृश्य सुरू — डेटा वाचवण्यासाठी थेट सिंक थांबवले आहे")}</p>}
       {temporary&&<p className="sp-status" role="status"><AlertTriangle/>{t("Browser storage is unavailable. Changes last until this tab closes.","ब्राउज़र में सहेजना उपलब्ध नहीं है। बदलाव इस टैब के बंद होने तक रहेंगे।","ब्राउझरमध्ये जतन करता येत नाही. बदल हा टॅब बंद करेपर्यंत राहतील.")}</p>}
       {tab==="discover"&&<>
@@ -1381,10 +1414,10 @@ function Workspace({book,change,temporary}) {
               </div>
             </div>
           </div>
-          {visible.length>0?<div className="sp-grid grid gap-4 md:grid-cols-2">{visible.map(o=>{
+          {visible.length>0?<div key={cat+"-"+sourceMode} className="sp-grid grid gap-4 md:grid-cols-2">{visible.map((o,idx)=>{
             const combined=new Set([...(tracked[o.id]?.docs||[]),...readyDocs]);
             const readyCount=o.documents.filter(d=>combined.has(d.id)).length;
-            return <Card key={o.id} o={o} profile={profile} gender={gender} lite={lite} highlight={highlight} saved={!!tracked[o.id]?.saved} readyCount={readyCount} onSave={()=>updateItem(o.id,v=>({...v,title:o.title,deadline:o.deadlineDate,saved:!v.saved}))} open={setGuide}/>;
+            return <Card key={o.id} index={idx} o={o} profile={profile} gender={gender} lite={lite} highlight={highlight} saved={!!tracked[o.id]?.saved} readyCount={readyCount} onSave={()=>updateItem(o.id,v=>({...v,title:o.title,deadline:o.deadlineDate,saved:!v.saved}))} open={setGuide}/>;
           })}</div>:
           <div className="sp-panel sp-empty"><Search/><h3>{t("No opportunities match these filters","इन विकल्पों से कोई अवसर नहीं मिला","या निवडीशी जुळणारी संधी सापडली नाही")}</h3><p>{t("Try a wider income band or search across India.","आय सीमा हटाएँ या पूरे भारत में खोजें।","उत्पन्नाची मर्यादा काढा किंवा संपूर्ण भारतात शोधा.")}</p>
             <div className="sp-samples flex flex-wrap items-center"><button className="sp-primary" onClick={reset}><RotateCcw/>{t("Reset Filters","फ़िल्टर रीसेट करें","निवड साफ करा")}</button><button className="sp-small" onClick={()=>setProfile({state:india,income:"any"})}>{t("Broaden income / state","आय और राज्य की सीमा हटाएँ","उत्पन्न व राज्याची मर्यादा काढा")}</button></div></div>}
