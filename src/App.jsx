@@ -141,10 +141,10 @@ const fallbackCatalog = [
     "https://mahadbt2.maharashtra.gov.in/"),
 ];
 
-const defaults = { education: all, stream: all, state: india, income: "any", firstGen: false };
+const defaults = { education: all, stream: all, state: india, income: "any", incomeLakh: null, firstGen: false };
 const emptyMeta = { name: "", city: "", college: "", category: "", marks: "", gender: "" };
 const emptyAuth = { signedIn: false, emailOrPhone: "", name: "" };
-const caps = { any: null, low: 2.5, mid: 8, high: Infinity };
+const incomeBounds = { low: [0, 2.5], mid: [2.5, 8], high: [8, Infinity] };
 const key = "setupath.student.v1";
 const shortText = (value, limit = 120) => typeof value === "string" ? value.slice(0, limit) : "";
 const isKnownKey = (options,value) => typeof value === "string" && Object.hasOwn(options,value);
@@ -154,6 +154,8 @@ function clean(value) {
   for (const [field, allowed] of Object.entries(choices)) {
     if (allowed.includes(value?.profile?.[field])) profile[field] = value.profile[field];
   }
+  const incomeLakh = value?.profile?.incomeLakh;
+  if (profile.income !== "any" && Number.isFinite(incomeLakh) && incomeLakh >= 0) profile.incomeLakh = incomeLakh;
   profile.firstGen = value?.profile?.firstGen === true;
   const tracked = Object.create(null);
   for (const [id, item] of Object.entries(value?.tracked || {})) {
@@ -207,15 +209,24 @@ function useNotebook() {
   }
   return [book, change, temporary];
 }
+function incomeFit(profile, cap) {
+  if (cap === null || profile.income === "any") return "unknown";
+  if (profile.incomeLakh != null) return profile.incomeLakh <= cap ? "within" : "outside";
+  const [min, max] = incomeBounds[profile.income];
+  if (cap < min || (profile.income === "high" && cap === min)) return "outside";
+  return cap < max ? "partial" : "within";
+}
+function formatIncome(lakh, lang) {
+  return new Intl.NumberFormat(locale[lang], {style:"currency",currency:"INR",minimumFractionDigits:0,maximumFractionDigits:2}).format(lakh * 100000);
+}
 function filterGaps(o, p, gender) {
   const accepts = (values, selected, wildcard) => selected === wildcard || values.includes(wildcard) || values.includes(selected);
-  const incomeMaxLakh = caps[p.income];
   const gaps = [];
   if (!accepts(o.educationLevels,p.education,all)) gaps.push(lang => labels.education[lang]+" · "+o.educationLevels.map(v=>labels[v]?.[lang]||v).join(" / "));
   if (!accepts(o.streams,p.stream,all)) gaps.push(lang => labels.stream[lang]+" · "+o.streams.map(v=>labels[v]?.[lang]||v).join(" / "));
   if (!accepts(o.states,p.state,india)) gaps.push(lang => labels.state[lang]+" · "+o.states.map(v=>labels[v]?.[lang]||v).join(" / "));
-  if (incomeMaxLakh !== null && o.maxIncomeLakh !== null && incomeMaxLakh > o.maxIncomeLakh)
-    gaps.push(lang => labels.income[lang]+" ≤ "+new Intl.NumberFormat(locale[lang],{style:"currency",currency:"INR",maximumFractionDigits:0}).format(o.maxIncomeLakh*100000));
+  if (incomeFit(p,o.maxIncomeLakh) === "outside")
+    gaps.push(lang => labels.income[lang]+" ≤ "+formatIncome(o.maxIncomeLakh,lang));
   if (p.firstGen && !o.firstGenBoost) gaps.push(lang => firstGenLabel[lang]);
   if (o.id === "pragati" && gender === "male") gaps.push(lang => T("For women students","छात्राओं के लिए","विद्यार्थिनींसाठी")[lang]);
   return gaps;
@@ -241,7 +252,7 @@ function matchReasons(o,p,lang,gender) {
   }
   if (p.stream !== all && o.streams.includes(p.stream)) reasons.push(labels[p.stream][lang]);
   if (p.state !== india) reasons.push(o.states.includes(p.state) ? labels[p.state][lang] : T("Open across India","पूरे भारत के लिए","संपूर्ण भारतासाठी")[lang]);
-  if (o.maxIncomeLakh !== null && caps[p.income] !== null) reasons.push(T("Income band fits","आय सीमा में","उत्पन्न मर्यादेत")[lang]);
+  if (incomeFit(p,o.maxIncomeLakh) === "within") reasons.push(T("Income fits the limit","आय सीमा में","उत्पन्न मर्यादेत")[lang]);
   if (o.firstGenBoost && p.firstGen) reasons.push(T("Collection focus: First-gen / smaller towns","संग्रह का लक्ष्य: पहली पीढ़ी / छोटे शहर","संग्रहाचा केंद्रबिंदू: पहिली पिढी / लहान शहरे")[lang]);
   if (o.id === "pragati" && gender === "female") reasons.push(T("For women students","छात्राओं के लिए","विद्यार्थिनींसाठी")[lang]);
   return reasons;
@@ -298,13 +309,15 @@ function voiceFields(raw) {
   if (/first[ -]gen|tier[ -]?[23]|small town|पहली पीढ़ी|पहिल्या पिढी|पहिली पिढी|छोटे शहर|लहान शहर/i.test(s))
     fields.firstGen = !/(?:not (?:a )?first[ -]gen|पहली पीढ़ी.{0,15}नहीं|पहिल्या पिढी.{0,15}नाही)/i.test(s);
   const numText = s.replace(/two and a half|ढाई|अडीच/g,"2.5").replace(/\btwo\b|दोन|दो(?=\s)/g,"2").replace(/\bfive\b|पाँच|पांच|पाच/g,"5").replace(/\beight\b|आठ/g,"8");
-  const lakh = numText.match(/(\d+(?:\.\d+)?)\s*(?:lakh?s?|lacs?|लाख)/i);
-  const rupees = numText.match(/(?:₹|rs\.?|inr)\s*([\d,]+)|([\d,]{5,})\s*(?:rupees|रुपये|रुपए)/i);
+  const lakh = numText.match(/(-?\d+(?:\.\d+)?)\s*(?:lakh?s?|lacs?|लाख)/i);
+  const rupees = numText.match(/(?:₹|rs\.?|inr)\s*(-?\d[\d,]*(?:\.\d+)?)|(-?\d[\d,]{4,}(?:\.\d+)?)\s*(?:rupees|रुपये|रुपए)/i);
   const amount = lakh ? Number(lakh[1]) : rupees ? Number((rupees[1] || rupees[2]).replace(/,/g,"")) / 100000 : null;
-  if (amount !== null) {
-    const below = /under|less than|below|से कम|पेक्षा कमी/.test(numText);
-    const above = /above|more than|over|से अधिक|पेक्षा जास्त/.test(numText);
+  if (Number.isFinite(amount) && amount >= 0) {
+    const below = /\b(?:under(?![ -]graduate)|less than|below)\b|से कम|पेक्षा कमी/.test(numText);
+    const above = /\b(?:above|more than|over)\b|से अधिक|पेक्षा जास्त/.test(numText);
+    const estimate = /\b(?:about|around|roughly|approximately|between|up to|at least|at most)\b|लगभग|करीब|सुमारे/.test(numText);
     fields.income = amount < 2.5 || (amount === 2.5 && below) ? "low" : amount > 8 || (amount === 8 && above) ? "high" : "mid";
+    fields.incomeLakh = below || above || estimate ? null : amount;
   }
   const gender = /\b(?:girl|female|woman|daughter)\b|छात्रा|मुलगी|विद्यार्थिनी/.test(s) ? "female"
     : /\b(?:boy|male|man|son)\b|लड़का|मुलगा/.test(s) ? "male" : null;
@@ -463,9 +476,21 @@ function Voice({apply, lite, revision}) {
 }
 function EligibilityFields({profile,update}) {
   const lang=useContext(Language);
-  return Object.entries(choices).map(([name, options])=><label key={name}>{labels[name][lang]}
-    <select value={profile[name]} onChange={e=>update({[name]:e.target.value})}>{options.map(v=><option key={v} value={v}>{labels[v][lang]}</option>)}</select>
-  </label>);
+  return Object.entries(choices).map(([name, options])=>{
+    const incomeField = name === "income";
+    const exact = incomeField && profile.incomeLakh != null;
+    return <label key={name}>{labels[name][lang]}
+      <select value={exact ? "exact" : profile[name]} onChange={e=>{
+        const value = e.target.value;
+        if (incomeField) {
+          if (value !== "exact") update({income:value,incomeLakh:null});
+        } else update({[name]:value});
+      }}>
+        {exact && <option value="exact">{formatIncome(profile.incomeLakh,lang)}</option>}
+        {options.map(v=><option key={v} value={v}>{labels[v][lang]}</option>)}
+      </select>
+    </label>;
+  });
 }
 function GenderField({gender,change}) {
   const lang=useContext(Language), t=useText();
@@ -535,6 +560,9 @@ function Deadline({o}) {
 function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
   const lang=useContext(Language), t=useText();
   const reasons=matchReasons(o,profile,lang,gender);
+  const incomeNote = incomeFit(profile,o.maxIncomeLakh) === "partial"
+    ? t("Check the income limit","आय सीमा जाँचें","उत्पन्न मर्यादा तपासा") + " · " + formatIncome(o.maxIncomeLakh,lang)
+    : null;
   const footNote = o.cycleNote ? o.cycleNote[lang] : warnDate[lang];
   const totalDocs = o.documents.length;
   if (lite) return <article className="sp-card sp-lite-row">
@@ -542,6 +570,7 @@ function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
     <p>{cats[o.category][lang]} · {o.isLive ? (o.sourceLabel || "Live") : t("Verified","सत्यापित","पडताळलेले")} · {due(o,lang)}</p>
     <Source o={o}/><p>{o.benefit[lang]}</p>
     {reasons.length>0&&<p className="sp-lite-reasons">{t("Why you qualify","कौन से मानदंड मिले","जुळलेले निकष")} · {reasons.join(" · ")}</p>}
+    {incomeNote && <p className="sp-fine">{incomeNote}</p>}
     <p className="sp-fine">{footNote}</p>
     <div className="sp-card-actions"><button className="sp-guide-link" onClick={()=>open(o)}>{t("Plain-Language Guide","सरल भाषा में मार्गदर्शिका","सोप्या भाषेत मार्गदर्शक")} →</button>
       <button className="sp-save" aria-pressed={saved} onClick={onSave}>{saved?t("Saved","सहेजा गया","जतन केले"):t("Save","सहेजें","जतन करा")}</button></div>
@@ -554,6 +583,7 @@ function Card({o,profile,gender,saved,readyCount,onSave,open,lite,highlight}) {
       <span>{t("Why you qualify","कौन से मानदंड मिले","जुळलेले निकष")}</span>
       {reasons.map(r=><b key={r}>{!lite&&<Check size={12}/>} {r}</b>)}
     </div>}
+    {incomeNote && <p className="sp-fine">{incomeNote}</p>}
     {(saved || readyCount > 0) && totalDocs > 0 && <div className="sp-doc-pill">
       <FolderCheck size={13} aria-hidden="true"/>
       <span>{t(readyCount+" of "+totalDocs+" docs ready",totalDocs+" में से "+readyCount+" दस्तावेज़ तैयार",totalDocs+" पैकी "+readyCount+" कागदपत्रे तयार")}</span>
@@ -997,7 +1027,7 @@ function Workspace({book,change,temporary}) {
         </section>
       </>}
       {tab==="notice"&&<Notice value={notice} onChange={setNotice}/>}
-      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} remove={id=>updateItem(id,()=>emptyItem)} browse={()=>{reset();navigate("discover");}}/>}
+      {tab==="tracker"&&<Tracker updateStage={(id,stage)=>updateItem(id,v=>({...v,stage,interviewed:stage==="interview"||(stage==="selected"&&v.interviewed)}))} items={items} tracked={tracked} readyDocs={readyDocs} open={setGuide} remove={id=>updateItem(id,()=>emptyItem)} browse={()=>navigate("discover")}/>}
       {tab==="profile"&&<>
         <Cloud auth={auth} book={book} restore={data=>change(()=>clean(data))} syncState={syncState} onSyncNow={syncNow} onOpenAuth={(modalTab="signin")=>setAuthModal({open:true,tab:modalTab})}/>
         <StudentProfile profile={profile} meta={profileMeta} readyDocs={readyDocs} update={setProfile} updateMeta={setMeta} changeGender={changeGender}

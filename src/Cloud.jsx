@@ -190,6 +190,9 @@ export function useAccount() {
     async (book) => {
       if (!user) throw new Error("Sign in to save your profile.");
       const { auth: _auth, ...notebook } = book;
+      // Keep the exact amount from voice input on the device.
+      const { incomeLakh: _incomeLakh, ...profile } = book.profile;
+      notebook.profile = profile;
       if (db) {
         const fullPayload = {
           user_id: user.id,
